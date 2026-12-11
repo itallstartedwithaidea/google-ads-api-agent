@@ -9,6 +9,7 @@ runs against the newest version the installed `google-ads` package supports.
 - **Retired API versions** — 22 tools asked for v18, v19 or v22 and failed at once. They no longer name a version.
 - **Campaign Creator, Ad Schedule Manager, Bidding Strategy Manager** — a stray line stopped all three from loading.
 - **Date ranges** — `LAST_90_DAYS`, `THIS_QUARTER`, `THIS_YEAR` and similar names are not valid in GAQL. The tools turn them into dates, and also take `YYYY-MM-DD,YYYY-MM-DD`.
+- **Campaign status changes by name** — a partial name changed the first campaign that matched. Now it needs an exact name or a single match, and otherwise lists the matches.
 - **Paging** — GAQL has no `OFFSET`, so the paged viewers failed on every call.
 - **Tool list** — 11 tools offered Claude actions or parameters the code does not have, or left out ones it needs. All four recommendation actions were affected.
 - **Auction insights, change history, experiments, conversion totals, PMax reports, Demand Gen ads** — rewritten for the current tables and fields.

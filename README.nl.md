@@ -1199,7 +1199,7 @@ Zie [`SECURITY.md`](SECURITY.md) voor:
 
 ## Licentie
 
-MIT-licentie. Zie [`LICENTIE`](LICENTIE) voor de volledige tekst.
+MIT-licentie. Zie [`LICENSE`](LICENSE) voor de volledige tekst.
 
 De Google Ads API is onderworpen aan de [Servicevoorwaarden] van Google (https://developers.google.com/google-ads/api/docs/api-policy/terms). Diensten van derden (Cloudinary, SearchAPI, Stripe) zijn onderworpen aan hun respectieve voorwaarden.
 

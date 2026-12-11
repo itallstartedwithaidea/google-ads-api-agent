@@ -162,3 +162,18 @@ def test_action(path, kwargs, monkeypatch):
     if isinstance(result, dict) and (result.get("status") == "error" or "error" in result):
         message = str(result).lower()
         assert any(e in message for e in EMPTY), result
+
+
+def test_campaign_name_must_match_one_campaign(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    find = load_action(M + "09_campaign_adgroup_manager.py", monkeypatch)[0].find_one_campaign
+
+    def ads(*names):
+        rows = [NS(campaign=NS(id=i, name=n)) for i, n in enumerate(names, 1)]
+        return NS(search=lambda **_: rows)
+
+    assert find(ads("Brand US"), "1", "brand") == (1, None)
+    assert find(ads("Brand US", "Brand"), "1", "brand") == (2, None)
+    assert find(ads(), "1", "brand")[0] is None
+    assert "Brand UK (2)" in find(ads("Brand US", "Brand UK"), "1", "brand")[1]

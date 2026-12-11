@@ -31,6 +31,22 @@ AD_GROUP_TYPES = [
     'VIDEO_TRUE_VIEW_IN_DISPLAY', 'VIDEO_NON_SKIPPABLE_IN_STREAM', 'VIDEO_RESPONSIVE'
 ]
 
+def find_one_campaign(ga_service, customer_id, campaign_name):
+    """Return (campaign_id, error). Never guesses between campaigns, because the caller may change the one it gets."""
+    text = str(campaign_name).replace("\\", "\\\\").replace("'", "\\'")
+    query = "SELECT campaign.id, campaign.name FROM campaign WHERE campaign.name LIKE '%" + text + "%' AND campaign.status != 'REMOVED'"
+    matches = [(row.campaign.id, row.campaign.name) for row in ga_service.search(customer_id=customer_id, query=query)]
+    exact = [m for m in matches if m[1].lower() == str(campaign_name).lower()]
+    if len(exact) == 1:
+        return exact[0][0], None
+    if len(matches) == 1:
+        return matches[0][0], None
+    if not matches:
+        return None, "Campaign not found: " + str(campaign_name)
+    names = ", ".join(m[1] + " (" + str(m[0]) + ")" for m in matches[:10])
+    return None, "More than one campaign matches '" + str(campaign_name) + "'. Use campaign_id instead: " + names
+
+
 def date_clause(date_range):
     """GAQL date filter. Google names only some ranges, so the rest become dates.
 
@@ -447,13 +463,9 @@ def run(customer_id=None, action="list_campaigns", login_customer_id=None, campa
                 return {"status": "error", "message": "data.status required (ENABLED or PAUSED)"}
 
             if campaign_name and not campaign_id:
-                find_query = "SELECT campaign.id FROM campaign WHERE campaign.name LIKE '%" + campaign_name + "%' LIMIT 1"
-                find_response = ga_service.search(customer_id=customer_id, query=find_query)
-                for row in find_response:
-                    campaign_id = row.campaign.id
-                    break
-                if not campaign_id:
-                    return {"status": "error", "message": "Campaign not found: " + campaign_name}
+                campaign_id, name_error = find_one_campaign(ga_service, customer_id, campaign_name)
+                if name_error:
+                    return {"status": "error", "message": name_error}
 
             campaign_service = client.get_service("CampaignService")
             operation = client.get_type("CampaignOperation")
@@ -484,13 +496,9 @@ def run(customer_id=None, action="list_campaigns", login_customer_id=None, campa
                 return {"status": "error", "message": "campaign_id or campaign_name required"}
 
             if campaign_name and not campaign_id:
-                find_query = "SELECT campaign.id FROM campaign WHERE campaign.name LIKE '%" + campaign_name + "%' LIMIT 1"
-                find_response = ga_service.search(customer_id=customer_id, query=find_query)
-                for row in find_response:
-                    campaign_id = row.campaign.id
-                    break
-                if not campaign_id:
-                    return {"status": "error", "message": "Campaign not found: " + campaign_name}
+                campaign_id, name_error = find_one_campaign(ga_service, customer_id, campaign_name)
+                if name_error:
+                    return {"status": "error", "message": name_error}
 
             where_parts = ["campaign.id = " + str(campaign_id)]
 
