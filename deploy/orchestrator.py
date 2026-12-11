@@ -28,6 +28,16 @@ from deploy.tool_executor import ToolExecutor
 logger = logging.getLogger(__name__)
 
 
+REFUSED = "[Claude declined this request. Try rewording it.]"
+CUT_OFF = "\n\n[Reply cut off at the length limit.]"
+
+
+def extract_text(content_blocks) -> str:
+    """Text from Claude's reply, without thinking or tool blocks."""
+    texts = [block.text for block in content_blocks if block.type == "text"]
+    return "\n".join(texts) if texts else "[No text response]"
+
+
 class GoogleAdsAgent:
     """
     Main orchestrator for the Google Ads Agent system.
@@ -39,8 +49,8 @@ class GoogleAdsAgent:
     - Conversation history management
     """
 
-    DEFAULT_MODEL = "claude-opus-4-5-20251101"
-    MAX_TOKENS = 8192
+    DEFAULT_MODEL = "claude-opus-5-5"
+    MAX_TOKENS = 16000  # covers thinking as well as the reply
     MAX_TOOL_ROUNDS = 25  # Safety limit on tool use loops
 
     def __init__(
@@ -56,7 +66,7 @@ class GoogleAdsAgent:
         
         Args:
             api_key: Anthropic API key (or set ANTHROPIC_API_KEY env var)
-            model: Claude model to use (default: claude-opus-4-5)
+            model: Claude model to use (default: claude-opus-5-5)
             repo_root: Path to the repo root (for loading action files)
             credentials: Dict of Google Ads/Cloudinary/etc credentials
             system_prompt_path: Path to system prompt file
@@ -97,6 +107,8 @@ class GoogleAdsAgent:
         Returns:
             The agent's final text response
         """
+        start = len(self.conversation_history)
+
         # Add user message to history
         self.conversation_history.append({
             "role": "user",
@@ -104,13 +116,15 @@ class GoogleAdsAgent:
         })
 
         # Run the agentic loop
-        response_text = self._run_agent_loop()
-        return response_text
+        return self._run_agent_loop(start)
 
-    def _run_agent_loop(self) -> str:
+    def _run_agent_loop(self, start: int) -> str:
         """
         Core agentic loop: send → check for tool_use → execute → return → repeat.
         Continues until Claude returns a text response (no more tool calls).
+
+        `start` is where this turn begins in the history. A refused turn is
+        removed, because the API rejects a history that contains it.
         """
         rounds = 0
 
@@ -131,6 +145,16 @@ class GoogleAdsAgent:
             assistant_content = response.content
             stop_reason = response.stop_reason
 
+            if stop_reason == "refusal":
+                del self.conversation_history[start:]
+                return REFUSED
+
+            # A cut-off reply can end in a half-written tool call, which must not be run or kept
+            if stop_reason == "max_tokens":
+                text = extract_text(assistant_content) + CUT_OFF
+                self.conversation_history.append({"role": "assistant", "content": text})
+                return text
+
             # Add assistant response to history
             self.conversation_history.append({
                 "role": "assistant",
@@ -139,7 +163,7 @@ class GoogleAdsAgent:
 
             # If no tool use, we're done — extract text
             if stop_reason != "tool_use":
-                return self._extract_text(assistant_content)
+                return extract_text(assistant_content)
 
             # Handle tool calls
             tool_results = []
@@ -168,14 +192,6 @@ class GoogleAdsAgent:
         logger.warning(f"Hit max tool rounds ({self.MAX_TOOL_ROUNDS})")
         return "[Agent reached maximum tool execution rounds. Please try a more specific request.]"
 
-    def _extract_text(self, content_blocks) -> str:
-        """Extract text from Claude's response content blocks."""
-        texts = []
-        for block in content_blocks:
-            if hasattr(block, "text"):
-                texts.append(block.text)
-        return "\n".join(texts) if texts else "[No text response]"
-
     def reset_conversation(self):
         """Clear conversation history to start fresh."""
         self.conversation_history = []
@@ -195,7 +211,7 @@ class SubAgent:
         self,
         name: str,
         agent_id: str,
-        model: str = "claude-opus-4-5-20251101",
+        model: str = "claude-opus-5-5",
         system_prompt_path: str = None,
         tools: List[Dict] = None,
         api_key: str = None,
@@ -234,16 +250,21 @@ class SubAgent:
             rounds += 1
             response = self.client.messages.create(
                 model=self.model,
-                max_tokens=8192,
+                max_tokens=GoogleAdsAgent.MAX_TOKENS,
                 system=self.system_prompt,
-                tools=self.tools,
                 messages=messages,
+                **({"tools": self.tools} if self.tools else {}),
             )
+
+            if response.stop_reason == "refusal":
+                return REFUSED
+            if response.stop_reason == "max_tokens":
+                return extract_text(response.content) + CUT_OFF
 
             messages.append({"role": "assistant", "content": response.content})
 
             if response.stop_reason != "tool_use":
-                return self._extract_text(response.content)
+                return extract_text(response.content)
 
             tool_results = []
             for block in response.content:
@@ -257,13 +278,6 @@ class SubAgent:
             messages.append({"role": "user", "content": tool_results})
 
         return "[Sub-agent reached maximum rounds]"
-
-    def _extract_text(self, content_blocks) -> str:
-        texts = []
-        for block in content_blocks:
-            if hasattr(block, "text"):
-                texts.append(block.text)
-        return "\n".join(texts) if texts else "[No text response]"
 
 
 def create_agent_system(api_key: str = None, repo_root: str = None) -> GoogleAdsAgent:
@@ -296,7 +310,7 @@ def create_agent_system(api_key: str = None, repo_root: str = None) -> GoogleAds
         {
             "name": "Baymax — Creative Innovate",
             "agent_id": "9b971c1c-0204-4496-869e-7a3620718242",
-            "model": "claude-sonnet-4-5-20250929",
+            "model": "claude-sonnet-5-5",
             "prompt_file": "prompts/sub-agents/06_creative_innovate.md",
         },
     ]
@@ -307,7 +321,7 @@ def create_agent_system(api_key: str = None, repo_root: str = None) -> GoogleAds
         sub = SubAgent(
             name=config["name"],
             agent_id=config["agent_id"],
-            model=config.get("model", "claude-opus-4-5-20251101"),
+            model=config.get("model", "claude-opus-5-5"),
             system_prompt_path=prompt_path,
             api_key=api_key,
             repo_root=str(root),

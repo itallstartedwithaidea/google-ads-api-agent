@@ -78,7 +78,7 @@ All Google Ads mutations follow a strict safety flow:
 1. **Propose**: Agent presents the change with a human-readable preview
 2. **Confirm**: User must type "CONFIRM" explicitly
 3. **Snapshot**: Pre-state captured before execution
-4. **Execute**: Mutation sent to Google Ads API v22
+4. **Execute**: Mutation sent to Google Ads API v26
 5. **Log**: Operation recorded in rollback log with pre/post state
 6. **Track**: Outcome monitored over following days
 

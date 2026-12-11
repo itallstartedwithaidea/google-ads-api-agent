@@ -111,7 +111,7 @@ def main():
     for key, label in cred_checks.items():
         val = os.environ.get(key, "")
         is_set = bool(val)
-        masked = f"{val[:8]}...{val[-4:]}" if len(val) > 12 else ("***" if val else "NOT SET")
+        masked = "set" if val else "NOT SET"
         results.append(check(label, is_set, masked))
 
     # ── Phase 4: Tool Schema Validation ───────────────────────────────
@@ -140,11 +140,11 @@ def main():
                 import anthropic
                 client = anthropic.Anthropic(api_key=api_key)
                 response = client.messages.create(
-                    model="claude-sonnet-4-5-20250929",
-                    max_tokens=50,
+                    model="claude-sonnet-5-5",
+                    max_tokens=1000,
                     messages=[{"role": "user", "content": "Reply with exactly: AGENT_READY"}]
                 )
-                text = response.content[0].text
+                text = next((b.text for b in response.content if b.type == "text"), "")
                 results.append(check("Anthropic API connection", "READY" in text, text.strip()))
             except Exception as e:
                 results.append(check("Anthropic API connection", False, str(e)))
@@ -164,11 +164,10 @@ def main():
                     }
                 }]
                 response = client.messages.create(
-                    model="claude-sonnet-4-5-20250929",
-                    max_tokens=100,
+                    model="claude-sonnet-5-5",
+                    max_tokens=1000,
                     tools=test_tool,
-                    tool_choice={"type": "tool", "name": "test_echo"},
-                    messages=[{"role": "user", "content": "Echo 'hello'"}]
+                    messages=[{"role": "user", "content": "Use the test_echo tool to echo 'hello'."}]
                 )
                 has_tool_use = any(b.type == "tool_use" for b in response.content)
                 results.append(check("Tool use round-trip", has_tool_use, "Claude generated tool_use block"))

@@ -86,10 +86,6 @@
 ## Быстрый старт
 
 ```bash
-# Option 1: Install as a package
-pip install google-ads-agent
-
-# Option 2: Clone and install from source
 git clone https://github.com/itallstartedwithaidea/google-ads-api-agent.git
 cd google-ads-api-agent
 pip install -r requirements.txt
@@ -152,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-4-5-20251101",                          │
+│      model="claude-opus-5-5",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -257,7 +253,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-4-5-20251101
+  Model: claude-opus-5-5
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -359,12 +355,12 @@ docker compose run validate
 
 | Выпуск | Что происходит | Исправить |
 |-------|-------------|-----|
-| **не удалось импортировать Google-рекламу** | Файлам действий требуется `google-ads>=28.1.0`, который имеет зависимости C | Сначала запустите `pip install -r require.txt` — именно поэтому адаптер подавляет встроенную установку pip |
+| **не удалось импортировать Google-рекламу** | Файлам действий требуется `google-ads>=35.2.0`, который имеет зависимости C | Сначала запустите `pip install -r require.txt` — именно поэтому адаптер подавляет встроенную установку pip |
 | **`secrets` KeyError** | Действие пытается получить доступ к учетным данным, которые вы не указали в `.env` | Проверьте, какой шаблон учетных данных использует инструмент (A/B/C/D), и убедитесь, что в `.env` есть эти ключи |
 | **Ошибка типа при запуске()** | Клод отправляет параметр, который функция run() не принимает | Фильтр параметров должен это уловить — если это не так, проверьте `python -c "из развертывания import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Ограничения ставок** | Базовый доступ к Google Ads API = 15 тыс. операций в день, 4 запроса в секунду | Используйте параметры Cost_min, Status, Limit для сокращения наборов результатов |
 | **Первая загрузка медленная** | Загрузка модуля + подавление пипов добавляет ~1-2 секунды при первом вызове инструмента | Последующие вызовы используют кэшированные модули — мгновенно |
-| **Стоимость токенов** | claude-opus-4-5 с 28 определениями инструментов = ~4 000 токенов на запрос только для инструментов | Для оптимизации затрат переключитесь на claude-sonnet-4-5-20250929 в конструкторе |
+| **Стоимость токенов** | claude-opus-5-5 с 28 определениями инструментов = ~4 000 токенов на запрос только для инструментов | Для оптимизации затрат переключитесь на claude-sonnet-5-5 в конструкторе |
 
 ### A-8: Пакет развертывания — ссылка на файл
 
@@ -633,9 +629,9 @@ Cloudinary берет на себя всю обработку изображен
 
 SearchAPI.io предоставляет результаты поиска Google в режиме реального времени, данные Google Trends и доступ к Центру прозрачности Google Рекламы для субагента Research & Intelligence.
 
-1. Перейдите на страницу **[Регистрация SearchAPI.io](https://www.searchapi.io/signup)**.
+1. Перейдите на страницу **[Регистрация SearchAPI.io](https://www.searchapi.io/users/sign_up)**.
    - Уровень бесплатного пользования: 100 поисков в месяц.
-2. После регистрации перейдите в **[Панель управления → Ключ API](https://www.searchapi.io/dashboard)**.
+2. После регистрации перейдите в **[Панель управления → Ключ API](https://www.searchapi.io/)**.
 3. **Скопируйте ключ API** → `SEARCHAPI_API_KEY`
 
 #### Как SearchAPI подключается к агенту
@@ -708,7 +704,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Настройка | Значение |
 |---------|-------|
 | Имя | `Агент API Google Рекламы` |
-| Модель | `claude-opus-4-5` (Антропный) |
+| Модель | `claude-opus-5-5` (Антропный) |
 | Доступ | Частное |
 
 2. **Установите описание:**
@@ -974,7 +970,7 @@ checkpoints, and creative assets via Cloudinary.
 | Настройка | Значение |
 |---------|-------|
 | Имя | `Бэймакс — Креативные инновации` |
-| Модель | `claude-sonnet-4-5` ⚡ *(более легкая модель — намеренно)* |
+| Модель | `claude-sonnet-5-5` ⚡ *(более легкая модель — намеренно)* |
 | Доступ | ТОЛЬКО ЧАТ |
 | Системная подсказка | `подсказки/субагенты/06_creative_innovate.md` |
 
@@ -1029,10 +1025,10 @@ checkpoints, and creative assets via Cloudinary.
 
 ```
 You: "Install the google-ads package"
-Expected: Agent runs code_interpreter to pip install google-ads>=28.1.0
+Expected: Agent runs code_interpreter to pip install google-ads>=35.2.0
 ```### Тест 2: подключение учетной записи```
 You: "Test my Google Ads connection"
-Expected: Agent uses Account Access Checker → test_connection
+Expected: Agent uses Account Access Checker → list_accessible
          Shows list of accessible accounts
 ```### Тест 3: Сводная информация об аккаунте```
 You: "Show me an account summary for [YOUR ACCOUNT NAME]"
@@ -1092,7 +1088,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1150,7 +1146,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 
 ### "пакет google-ads не найден"
 
-Системная подсказка инструктирует агента запускать `pip install google-ads>=28.1.0` в начале каждого разговора. Если это не удается:
+Системная подсказка инструктирует агента запускать `pip install google-ads>=35.2.0` в начале каждого разговора. Если это не удается:
 - Убедитесь, что `code_interpreter` включен.
 - Попробуйте запустить установку вручную в первом сообщении
 

@@ -9,15 +9,48 @@ except ImportError:
     from google.ads.googleads.client import GoogleAdsClient
     from google.ads.googleads.errors import GoogleAdsException
 
-API_VERSION = "v22"
+API_VERSION = "library default"  # newest version the installed google-ads package supports
 DATE_RANGES = ['TODAY', 'YESTERDAY', 'LAST_7_DAYS', 'LAST_14_DAYS', 'LAST_30_DAYS', 'LAST_90_DAYS', 'THIS_MONTH', 'LAST_MONTH', 'THIS_QUARTER', 'THIS_YEAR']
 SORT_FIELDS = {'cost': 'metrics.cost_micros DESC', 'conversions': 'metrics.conversions DESC', 'clicks': 'metrics.clicks DESC', 'impressions': 'metrics.impressions DESC', 'quality_score': 'ad_group_criterion.quality_info.quality_score DESC', 'cpc_bid': 'ad_group_criterion.cpc_bid_micros DESC', 'keyword': 'ad_group_criterion.keyword.text ASC'}
+
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
 
 def get_client(login_customer_id=None):
     config = {"developer_token": secrets["DEVELOPER_TOKEN"], "client_id": secrets["CLIENT_ID"], "client_secret": secrets["CLIENT_SECRET"], "refresh_token": secrets["REFRESH_TOKEN"], "use_proto_plus": True}
     if login_customer_id:
         config["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(config, version=API_VERSION)
+    return GoogleAdsClient.load_from_dict(config)
 
 def dollars_to_micros(dollars):
     if dollars is None:
@@ -80,7 +113,7 @@ def run(customer_id, action, login_customer_id=None, ad_group_id=None, campaign_
             if not campaign_id or not ad_group_id:
                 return {"status": "error", "message": "campaign_id and ad_group_id required"}
             search_date_range = date_range or 'LAST_30_DAYS'
-            query = f"SELECT search_term_view.search_term, metrics.conversions, metrics.cost_micros, metrics.clicks FROM search_term_view WHERE campaign.id = {campaign_id} AND segments.date DURING {search_date_range} AND metrics.conversions >= {min_conversions} AND search_term_view.status = 'NONE' ORDER BY metrics.conversions DESC LIMIT 50"
+            query = f"SELECT search_term_view.search_term, metrics.conversions, metrics.cost_micros, metrics.clicks FROM search_term_view WHERE campaign.id = {campaign_id} AND {date_clause(search_date_range)} AND metrics.conversions >= {min_conversions} AND search_term_view.status = 'NONE' ORDER BY metrics.conversions DESC LIMIT 50"
             response = ga_service.search(customer_id=customer_id, query=query)
             candidates = [{"keyword": row.search_term_view.search_term, "match_type": match_type or "EXACT", "conversions": round(row.metrics.conversions, 2), "cost": round(row.metrics.cost_micros / 1000000, 2), "clicks": row.metrics.clicks} for row in response]
             if not candidates:
@@ -118,7 +151,7 @@ def run(customer_id, action, login_customer_id=None, ad_group_id=None, campaign_
             if quality_score_max is not None:
                 where_parts.append(f"ad_group_criterion.quality_info.quality_score <= {int(quality_score_max)}")
             if date_range:
-                where_parts.append(f"segments.date DURING {date_range.upper()}")
+                where_parts.append(date_clause(date_range))
             if cost_min_micros is not None:
                 where_parts.append(f"metrics.cost_micros >= {int(cost_min_micros)}")
             if cost_max_micros is not None:

@@ -1,5 +1,5 @@
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 from datetime import datetime, timedelta
@@ -16,7 +16,8 @@ def resolve_customer_id(client, search=None, customer_id=None):
 
 def get_dates(dr):
     today = datetime.now()
-    days = {"LAST_7_DAYS": 7, "LAST_14_DAYS": 14, "LAST_30_DAYS": 30, "LAST_90_DAYS": 90}.get(dr, 30)
+    # Google keeps 30 days of change history and rejects a start date older than that.
+    days = {"LAST_7_DAYS": 7, "LAST_14_DAYS": 14}.get(dr, 29)
     return (today - timedelta(days=days)).strftime("%Y-%m-%d"), today.strftime("%Y-%m-%d")
 
 def list_changes(client, cid, dr="LAST_30_DAYS", resource_type=None, campaign_ids=None, user_email=None, limit=100):
@@ -33,11 +34,11 @@ def list_changes(client, cid, dr="LAST_30_DAYS", resource_type=None, campaign_id
 
 def list_budget_changes(client, cid, dr="LAST_30_DAYS", campaign_ids=None, limit=100):
     ga = client.get_service("GoogleAdsService"); sd, ed = get_dates(dr)
-    q = f"SELECT change_event.change_date_time, change_event.user_email, change_event.resource_change_operation, campaign.id, campaign.name, campaign_budget.amount_micros FROM change_event WHERE change_event.change_date_time >= '{sd}' AND change_event.change_date_time <= '{ed} 23:59:59' AND change_event.change_resource_type = 'CAMPAIGN_BUDGET' ORDER BY change_event.change_date_time DESC LIMIT {limit*2}"
+    q = f"SELECT change_event.change_date_time, change_event.user_email, change_event.resource_change_operation, change_event.old_resource, change_event.new_resource, campaign.id, campaign.name FROM change_event WHERE change_event.change_date_time >= '{sd}' AND change_event.change_date_time <= '{ed} 23:59:59' AND change_event.change_resource_type = 'CAMPAIGN_BUDGET' ORDER BY change_event.change_date_time DESC LIMIT {limit*2}"
     results = []
     for row in ga.search(customer_id=cid, query=q):
         if campaign_ids and str(row.campaign.id) not in [str(c) for c in campaign_ids]: continue
-        results.append({"change_date_time": row.change_event.change_date_time, "operation": str(row.change_event.resource_change_operation).replace("ResourceChangeOperationEnum.ResourceChangeOperation.", ""), "user_email": row.change_event.user_email, "campaign_id": str(row.campaign.id), "campaign_name": row.campaign.name, "current_daily_budget": round(row.campaign_budget.amount_micros/1000000, 2)})
+        results.append({"change_date_time": row.change_event.change_date_time, "operation": str(row.change_event.resource_change_operation).replace("ResourceChangeOperationEnum.ResourceChangeOperation.", ""), "user_email": row.change_event.user_email, "campaign_id": str(row.campaign.id), "campaign_name": row.campaign.name, "old_daily_budget": round(row.change_event.old_resource.campaign_budget.amount_micros/1000000, 2), "new_daily_budget": round(row.change_event.new_resource.campaign_budget.amount_micros/1000000, 2)})
     return {"status": "success", "budget_changes": results[:limit]}
 
 def run(action, search=None, customer_id=None, change_date_range="LAST_30_DAYS", resource_type=None, campaign_ids=None, user_email=None, limit=100):

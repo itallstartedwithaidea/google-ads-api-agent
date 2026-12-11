@@ -81,10 +81,6 @@
 ## 快速入门
 
 ```bash
-# Option 1: Install as a package
-pip install google-ads-agent
-
-# Option 2: Clone and install from source
 git clone https://github.com/itallstartedwithaidea/google-ads-api-agent.git
 cd google-ads-api-agent
 pip install -r requirements.txt
@@ -147,7 +143,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-4-5-20251101",                          │
+│      model="claude-opus-5-5",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -248,7 +244,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-4-5-20251101
+  Model: claude-opus-5-5
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -346,12 +342,12 @@ docker compose run validate
 
 |问题 |发生了什么 |修复|
 |--------|-------------|-----|
-| **google-ads 导入失败** |操作文件需要具有 C 依赖项的 `google-ads>=28.1.0`首先运行 `pip install -rrequirements.txt` — 这就是适配器抑制内联 pip 安装的原因 |
+| **google-ads 导入失败** |操作文件需要具有 C 依赖项的 `google-ads>=35.2.0`首先运行 `pip install -rrequirements.txt` — 这就是适配器抑制内联 pip 安装的原因 |
 | **`秘密`KeyError** |某个操作尝试访问您未在 `.env` 中设置的凭据 |检查该工具使用哪种凭证模式 (A/B/C/D) 并验证 `.env` 具有这些密钥 |
 | **运行时出现类型错误** | Claude 发送了 run() 函数不接受的参数 |参数过滤器应该捕获这个 - 如果没有，请检查 `python -c "from deploy import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **速率限制** | Google Ads API 基本访问 = 15K 操作/天，4 请求/秒 |使用 `cost_min`、`status`、`limit` 参数来减少结果集 |
 | **第一次加载很慢** |模块加载 + pip 抑制在第一次工具调用时增加了约 1-2 秒 |后续调用使用缓存模块 - 即时 |
-| **代币成本** | claude-opus-4-5 具有 28 个工具定义 = 每个工具请求约 4K 个令牌 |为了成本优化，请在构造函数中切换到“claude-sonnet-4-5-20250929” |
+| **代币成本** | claude-opus-5-5 具有 28 个工具定义 = 每个工具请求约 4K 个令牌 |为了成本优化，请在构造函数中切换到“claude-sonnet-5-5” |
 
 ### A-8：部署包 — 文件参考
 
@@ -620,9 +616,9 @@ Cloudinary 处理所有图像/视频处理 - 调整大小、AI 生成填充、�
 
 SearchAPI.io 为研究与情报子代理提供实时 Google 搜索结果、Google 趋势数据和 Google Ads 透明度中心访问权限。
 
-1. 前往 **[SearchAPI.io 注册](https://www.searchapi.io/signup)**
+1. 前往 **[SearchAPI.io 注册](https://www.searchapi.io/users/sign_up)**
    - 免费套餐：100 次搜索/月
-2. 注册后，前往 **[Dashboard → API Key](https://www.searchapi.io/dashboard)**
+2. 注册后，前往 **[Dashboard → API Key](https://www.searchapi.io/)**
 3. **复制您的 API 密钥** → `SEARCHAPI_API_KEY`
 
 #### SearchAPI 如何连接到代理
@@ -695,7 +691,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 |设置|价值|
 |--------|--------|
 |名称 | `Google Ads API 代理` |
-|型号| `claude-opus-4-5`（人类）|
+|型号| `claude-opus-5-5`（人类）|
 |访问 |私人|
 
 2. **设置描述：**```
@@ -959,7 +955,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | 《大白——创意创新》|
-|型号| `claude-sonnet-4-5` ⚡ *（更轻的型号 - 有意）* |
+|型号| `claude-sonnet-5-5` ⚡ *（更轻的型号 - 有意）* |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/06_creative_innovate.md` |
 
@@ -1014,10 +1010,10 @@ checkpoints, and creative assets via Cloudinary.
 
 ```
 You: "Install the google-ads package"
-Expected: Agent runs code_interpreter to pip install google-ads>=28.1.0
+Expected: Agent runs code_interpreter to pip install google-ads>=35.2.0
 ```### 测试2：账户连接```
 You: "Test my Google Ads connection"
-Expected: Agent uses Account Access Checker → test_connection
+Expected: Agent uses Account Access Checker → list_accessible
          Shows list of accessible accounts
 ```### 测试 3：账户摘要```
 You: "Show me an account summary for [YOUR ACCOUNT NAME]"
@@ -1077,7 +1073,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1135,7 +1131,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 
 ###“未找到 google-ads 包”
 
-系统提示指示代理在每次对话开始时运行“pip install google-ads>=28.1.0”。如果失败：
+系统提示指示代理在每次对话开始时运行“pip install google-ads>=35.2.0”。如果失败：
 - 确保“code_interpreter”已启用
 - 尝试在第一条消息中手动运行安装
 
@@ -1188,7 +1184,7 @@ Google Ads API 具有以下限制：
 
 ## 许可证
 
-麻省理工学院许可证。请参阅 [`LICENSE`](L​​ICENSE) 了解全文。
+麻省理工学院许可证。请参阅 [`LICENSE`](LICENSE) 了解全文。
 
 Google Ads API 须遵守 Google 的[服务条款](https://developers.google.com/google-ads/api/docs/terms)。第三方服务（Cloudinary、SearchAPI、Stripe）受其各自条款的约束。
 

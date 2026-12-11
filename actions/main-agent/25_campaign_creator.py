@@ -1,6 +1,6 @@
 # ============================================
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 
@@ -16,9 +16,13 @@ def resolve_customer_id(client, search=None, customer_id=None):
         if search.lower() in row.customer_client.descriptive_name.lower(): return str(row.customer_client.id)
     raise ValueError(f"No account found matching '{search}'")
 
+def iso_date(value):
+    digits = str(value).replace("-", "")
+    return f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}"
+
 def create_budget(client, cid, name, daily_budget_dollars):
     op = client.get_type("CampaignBudgetOperation"); b = op.create
-    b.name = f"{name} Budget"; b.amount_micros = int(daily_budget_dollars * MICROS); b.delivery_method = client.enums.BudgetDeliveryMethodEnum.STANDARD
+    b.name = f"{name} Budget"; b.amount_micros = int(daily_budget_dollars * MICROS); b.delivery_method = client.enums.BudgetDeliveryMethodEnum.STANDARD; b.explicitly_shared = False
     return client.get_service("CampaignBudgetService").mutate_campaign_budgets(customer_id=cid, operations=[op]).results[0].resource_name
 
 def add_geo_targets(client, cid, campaign_id, geo_targets):
@@ -45,6 +49,8 @@ def create_search_campaign(client, cid, name, daily_budget, bidding_strategy, ta
     budget_resource = create_budget(client, cid, name, daily_budget)
     op = client.get_type("CampaignOperation"); c = op.create
     c.name = name; c.advertising_channel_type = client.enums.AdvertisingChannelTypeEnum.SEARCH; c.campaign_budget = budget_resource
+    # Google requires this statement on every new campaign. Change it if the ads are EU political ads.
+    c.contains_eu_political_advertising = client.enums.EuPoliticalAdvertisingStatusEnum.DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
     c.status = client.enums.CampaignStatusEnum.PAUSED if status == "PAUSED" else client.enums.CampaignStatusEnum.ENABLED
     if bidding_strategy == "MAXIMIZE_CONVERSIONS": c.maximize_conversions.target_cpa_micros = int(target_cpa * MICROS) if target_cpa else 0
     elif bidding_strategy == "TARGET_CPA":
@@ -53,11 +59,11 @@ def create_search_campaign(client, cid, name, daily_budget, bidding_strategy, ta
     elif bidding_strategy == "TARGET_ROAS":
         if not target_roas: return {"status": "error", "message": "target_roas required"}
         c.target_roas.target_roas = target_roas
-    elif bidding_strategy == "MAXIMIZE_CLICKS": c.maximize_clicks.cpc_bid_ceiling_micros = 0
-    elif bidding_strategy == "MANUAL_CPC": c.manual_cpc.enhanced_cpc_enabled = True
+    elif bidding_strategy == "MAXIMIZE_CLICKS": c.target_spend.cpc_bid_ceiling_micros = 0
+    elif bidding_strategy == "MANUAL_CPC": c.manual_cpc.enhanced_cpc_enabled = False
     else: c.maximize_conversions.target_cpa_micros = 0
-    if start_date: c.start_date = start_date.replace("-", "")
-    if end_date: c.end_date = end_date.replace("-", "")
+    if start_date: c.start_date_time = f"{iso_date(start_date)} 00:00:00"
+    if end_date: c.end_date_time = f"{iso_date(end_date)} 23:59:59"
     c.network_settings.target_google_search = True; c.network_settings.target_search_network = True; c.network_settings.target_content_network = False
     try:
         resp = client.get_service("CampaignService").mutate_campaigns(customer_id=cid, operations=[op])
@@ -70,11 +76,13 @@ def create_pmax_campaign(client, cid, name, daily_budget, target_cpa=None, targe
     budget_resource = create_budget(client, cid, name, daily_budget)
     op = client.get_type("CampaignOperation"); c = op.create
     c.name = name; c.advertising_channel_type = client.enums.AdvertisingChannelTypeEnum.PERFORMANCE_MAX; c.campaign_budget = budget_resource
+    # Google requires this statement on every new campaign. Change it if the ads are EU political ads.
+    c.contains_eu_political_advertising = client.enums.EuPoliticalAdvertisingStatusEnum.DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
     c.status = client.enums.CampaignStatusEnum.PAUSED if status == "PAUSED" else client.enums.CampaignStatusEnum.ENABLED
     if target_roas: c.maximize_conversion_value.target_roas = target_roas
     elif target_cpa: c.maximize_conversions.target_cpa_micros = int(target_cpa * MICROS)
     else: c.maximize_conversion_value.target_roas = 0
-    c.url_expansion_opt_out = False
+    c.brand_guidelines_enabled = False
     try:
         resp = client.get_service("CampaignService").mutate_campaigns(customer_id=cid, operations=[op])
         cid_new = resp.results[0].resource_name.split("/")[-1]
@@ -92,6 +100,8 @@ def run(action, search=None, customer_id=None, name=None, daily_budget=None, bid
         budget_resource = create_budget(client, cid, name, daily_budget)
         op = client.get_type("CampaignOperation"); c = op.create
         c.name = name; c.advertising_channel_type = client.enums.AdvertisingChannelTypeEnum.DISPLAY; c.campaign_budget = budget_resource
+        # Google requires this statement on every new campaign. Change it if the ads are EU political ads.
+        c.contains_eu_political_advertising = client.enums.EuPoliticalAdvertisingStatusEnum.DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
         c.status = client.enums.CampaignStatusEnum.PAUSED if status == "PAUSED" else client.enums.CampaignStatusEnum.ENABLED
         if target_cpa: c.maximize_conversions.target_cpa_micros = int(target_cpa * MICROS)
         else: c.maximize_conversions.target_cpa_micros = 0
@@ -101,4 +111,3 @@ def run(action, search=None, customer_id=None, name=None, daily_budget=None, bid
             return {"status": "success", "message": f"Display campaign '{name}' created", "campaign_id": resp.results[0].resource_name.split("/")[-1]}
         except GoogleAdsException as ex: return {"status": "error", "message": str(ex.failure.errors[0].message)}
     else: return {"status": "error", "message": f"Unknown action: {action}"}
-python

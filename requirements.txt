@@ -6,7 +6,7 @@
 anthropic>=0.43.0
 
 # --- Google Ads API ---
-google-ads>=28.1.0
+google-ads>=35.2.0
 google-auth>=2.23.0
 google-auth-oauthlib>=1.1.0
 
@@ -17,6 +17,7 @@ pydantic>=2.0.0
 
 # --- Cloudinary (Creative Tools) ---
 cloudinary>=1.40.0
+google-genai>=2.0.0
 
 # --- Utilities ---
 python-dotenv>=1.0.0

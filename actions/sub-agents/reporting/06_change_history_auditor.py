@@ -17,12 +17,35 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         credentials["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(credentials, version="v19")
+    return GoogleAdsClient.load_from_dict(credentials)
+
+def change_date_clause(date_range):
+    """Google keeps 30 days of change history, so longer ranges are cut to that."""
+    from datetime import date, timedelta
+
+    today = date.today()
+    oldest = today - timedelta(days=29)
+    text = str(date_range or "LAST_7_DAYS").strip().upper()
+    start, end = oldest, today
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif text == "TODAY":
+        start = today
+    elif text == "YESTERDAY":
+        start = end = today - timedelta(days=1)
+    elif text in ("LAST_7_DAYS", "LAST_14_DAYS"):
+        start = today - timedelta(days=int(text.split("_")[1]))
+    elif text == "THIS_MONTH":
+        start = today.replace(day=1)
+    elif text == "LAST_MONTH":
+        end = today.replace(day=1) - timedelta(days=1)
+    return (f"change_event.change_date_time >= '{max(start, oldest)} 00:00:00' "
+            f"AND change_event.change_date_time <= '{end} 23:59:59'")
 
 def get_change_summary(client, customer_id, date_range, resource_type=None, limit=500):
     ga_service = client.get_service("GoogleAdsService")
 
-    where_clauses = [f"segments.date DURING {date_range}"]
+    where_clauses = [change_date_clause(date_range)]
     if resource_type:
         where_clauses.append(f"change_event.change_resource_type = '{resource_type}'")
 
@@ -82,7 +105,7 @@ def get_change_details(client, customer_id, date_range, limit=100):
             change_event.campaign,
             change_event.ad_group
         FROM change_event
-        WHERE segments.date DURING {date_range}
+        WHERE {change_date_clause(date_range)}
         ORDER BY change_event.change_date_time DESC
         LIMIT {limit}
     """

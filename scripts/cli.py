@@ -5,7 +5,7 @@ Run the agent in your terminal with full tool use support.
 
 Usage:
     python scripts/cli.py
-    python scripts/cli.py --model claude-sonnet-4-5-20250929
+    python scripts/cli.py --model claude-sonnet-5-5
     python scripts/cli.py --single "Show me account summary for Acme Corp"
 """
 

@@ -86,10 +86,6 @@ Consultez le [CHANGELOG](CHANGELOG.md) complet pour plus de détails.
 ## Démarrage rapide
 
 ```bash
-# Option 1: Install as a package
-pip install google-ads-agent
-
-# Option 2: Clone and install from source
 git clone https://github.com/itallstartedwithaidea/google-ads-api-agent.git
 cd google-ads-api-agent
 pip install -r requirements.txt
@@ -152,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-4-5-20251101",                          │
+│      model="claude-opus-5-5",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -257,7 +253,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-4-5-20251101
+  Model: claude-opus-5-5
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -359,12 +355,12 @@ Choses qui pourraient vous faire trébucher dès la première course :
 
 | Problème | Que se passe-t-il | Corriger |
 |-------|-------------|-----|
-| **L'importation de Google Ads échoue** | Les fichiers d'action nécessitent `google-ads>=28.1.0` qui a des dépendances C | Exécutez d'abord `pip install -r Requirements.txt` — c'est pourquoi l'adaptateur supprime les installations pip en ligne |
+| **L'importation de Google Ads échoue** | Les fichiers d'action nécessitent `google-ads>=35.2.0` qui a des dépendances C | Exécutez d'abord `pip install -r Requirements.txt` — c'est pourquoi l'adaptateur supprime les installations pip en ligne |
 | **`secrets` KeyError** | Une action tente d'accéder à un identifiant que vous n'avez pas défini dans `.env` | Vérifiez quel modèle d'informations d'identification l'outil utilise (A/B/C/D) et vérifiez que `.env` possède ces clés |
 | **TypeError à l'exécution()** | Claude envoie un paramètre que la fonction run() n'accepte pas | Le filtre de paramètres devrait détecter cela — si ce n'est pas le cas, cochez `python -c "from déployer import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Limites de taux** | Accès de base à l'API Google Ads = 15 000 opérations/jour, 4 requêtes/s | Utilisez les paramètres `cost_min`, `status`, `limit` pour réduire les jeux de résultats |
 | **Le premier chargement est lent** | Le chargement du module + la suppression des pips ajoutent environ 1 à 2 secondes au premier appel d'outil | Les appels suivants utilisent des modules mis en cache — instantané |
-| **Coûts des jetons** | claude-opus-4-5 avec 28 définitions d'outils = ~ 4 000 jetons par requête uniquement pour les outils | Pour optimiser les coûts, passez à `claude-sonnet-4-5-20250929` dans le constructeur |
+| **Coûts des jetons** | claude-opus-5-5 avec 28 définitions d'outils = ~ 4 000 jetons par requête uniquement pour les outils | Pour optimiser les coûts, passez à `claude-sonnet-5-5` dans le constructeur |
 
 ### A-8 : Le package de déploiement – Référence du fichier
 
@@ -633,9 +629,9 @@ L'action **Cloudinary Creative Tools** (action n° 18 sur l'agent principal) et
 
 SearchAPI.io fournit des résultats de recherche Google en temps réel, des données Google Trends et un accès au centre de transparence Google Ads pour le sous-agent Research & Intelligence.
 
-1. Accédez à **[Inscription SearchAPI.io](https://www.searchapi.io/signup)**
+1. Accédez à **[Inscription SearchAPI.io](https://www.searchapi.io/users/sign_up)**
    - Niveau gratuit : 100 recherches/mois
-2. Après votre inscription, accédez à **[Tableau de bord → Clé API](https://www.searchapi.io/dashboard)**
+2. Après votre inscription, accédez à **[Tableau de bord → Clé API](https://www.searchapi.io/)**
 3. **Copiez votre clé API** → `SEARCHAPI_API_KEY`
 
 #### Comment SearchAPI se connecte à l'agent
@@ -708,7 +704,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Agent API Google Ads` |
-| Modèle | `claude-opus-4-5` (Anthropique) |
+| Modèle | `claude-opus-5-5` (Anthropique) |
 | Accès | Privé |
 
 2. **Définissez la description :**
@@ -864,7 +860,7 @@ Chaque sous-agent est un agent distinct auquel l'agent principal délègue des t
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Simba — Rapports et analyses` |
-| Modèle | `claude-opus-4-5` |
+| Modèle | `claude-opus-5-5` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/01_reporting_analysis.md` |
 
@@ -892,7 +888,7 @@ Chaque sous-agent est un agent distinct auquel l'agent principal délègue des t
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Nemo — Recherche et renseignement` |
-| Modèle | `claude-opus-4-5` |
+| Modèle | `claude-opus-5-5` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/02_research_intelligence.md` |
 
@@ -915,7 +911,7 @@ Chaque sous-agent est un agent distinct auquel l'agent principal délègue des t
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Elsa — Optimisation` |
-| Modèle | `claude-opus-4-5` |
+| Modèle | `claude-opus-5-5` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/03_optimization.md` |
 
@@ -936,7 +932,7 @@ L'invite système de ce sous-agent fait référence à deux actions personnalis�
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Aladdin — Shopping et PMax` |
-| Modèle | `claude-opus-4-5` |
+| Modèle | `claude-opus-5-5` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/04_shopping_pmax.md` |
 
@@ -954,7 +950,7 @@ L'invite système de ce sous-agent fait référence à une action personnalisée
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Moana — Créatif` |
-| Modèle | `claude-opus-4-5` |
+| Modèle | `claude-opus-5-5` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/05_creative.md` |
 
@@ -974,7 +970,7 @@ L'invite système de ce sous-agent fait référence à une action personnalisée
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Baymax — Innovation créative` |
-| Modèle | `claude-sonnet-4-5` ⚡ *(modèle plus léger — intentionnel)* |
+| Modèle | `claude-sonnet-5-5` ⚡ *(modèle plus léger — intentionnel)* |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/06_creative_innovate.md` |
 
@@ -1029,10 +1025,10 @@ Exécutez ces tests afin de vérifier que le système complet fonctionne :
 
 ```
 You: "Install the google-ads package"
-Expected: Agent runs code_interpreter to pip install google-ads>=28.1.0
+Expected: Agent runs code_interpreter to pip install google-ads>=35.2.0
 ```### Test 2 : Connexion au compte```
 You: "Test my Google Ads connection"
-Expected: Agent uses Account Access Checker → test_connection
+Expected: Agent uses Account Access Checker → list_accessible
          Shows list of accessible accounts
 ```### Test 3 : Récapitulatif du compte```
 You: "Show me an account summary for [YOUR ACCOUNT NAME]"
@@ -1092,7 +1088,7 @@ Actions qui n'appellent pas d'API externes : Package Installer, Session & State
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1150,7 +1146,7 @@ La fonction `resolve_customer_id()` recherche les comptes sous votre MCC. Assure
 
 ### "Package Google Ads introuvable"
 
-L'invite système demande à l'agent d'exécuter « pip install google-ads>=28.1.0 » au début de chaque conversation. En cas d'échec :
+L'invite système demande à l'agent d'exécuter « pip install google-ads>=35.2.0 » au début de chaque conversation. En cas d'échec :
 - Assurez-vous que `code_interpreter` est activé
 - Essayez d'exécuter l'installation manuellement dans le premier message
 

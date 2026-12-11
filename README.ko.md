@@ -86,10 +86,6 @@ Google Ads API v22를 통해 **28개의 맞춤 도구**, **6개의 전문 하위
 ## 빠른 시작
 
 ```bash
-# Option 1: Install as a package
-pip install google-ads-agent
-
-# Option 2: Clone and install from source
 git clone https://github.com/itallstartedwithaidea/google-ads-api-agent.git
 cd google-ads-api-agent
 pip install -r requirements.txt
@@ -152,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-4-5-20251101",                          │
+│      model="claude-opus-5-5",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -253,7 +249,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-4-5-20251101
+  Model: claude-opus-5-5
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -353,12 +349,12 @@ docker compose run validate
 
 | 이슈 | 무슨 일이 일어나는지 | 수정 |
 |-------|-------------|------|
-| **google-ads 가져오기 실패** | 작업 파일에는 C 종속성이 있는 `google-ads>=28.1.0`이 필요합니다 | `pip install -r 요구 사항.txt`를 먼저 실행하세요. 이것이 어댑터가 인라인 pip 설치를 억제하는 이유입니다. |
+| **google-ads 가져오기 실패** | 작업 파일에는 C 종속성이 있는 `google-ads>=35.2.0`이 필요합니다 | `pip install -r 요구 사항.txt`를 먼저 실행하세요. 이것이 어댑터가 인라인 pip 설치를 억제하는 이유입니다. |
 | **`비밀` KeyError** | 작업이 `.env`에 설정하지 않은 자격 증명에 액세스하려고 시도합니다 | 도구가 어떤 자격 증명 패턴(A/B/C/D)을 사용하는지 확인하고 '.env'에 해당 키가 있는지 확인 |
 | **실행 시 TypeError()** | Claude가 run() 함수가 허용하지 않는 매개변수를 보냅니다. | param 필터는 이를 포착해야 합니다. 그렇지 않은 경우 `python -c "from 배포 import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"`를 확인하세요 |
 | **비율 제한** | Google Ads API 기본 액세스 = 일일 15,000개 작업, 초당 요청 4개 | `cost_min`, `status`, `limit` 매개변수를 사용하여 결과 세트 줄이기 |
 | **첫 번째 로드가 느림** | 모듈 로딩 + pip 억제로 인해 첫 번째 도구 호출 시 ~1-2초 추가 | 후속 호출은 캐시된 모듈을 사용합니다 — 즉시 |
-| **토큰 비용** | 28개의 도구 정의가 있는 claude-opus-4-5 = 도구에 대한 요청당 최대 4K 토큰 | 비용 최적화를 위해 생성자에서 `claude-sonnet-4-5-20250929`로 전환 |
+| **토큰 비용** | 28개의 도구 정의가 있는 claude-opus-5-5 = 도구에 대한 요청당 최대 4K 토큰 | 비용 최적화를 위해 생성자에서 `claude-sonnet-5-5`로 전환 |
 
 ### A-8: 배포 패키지 - 파일 참조
 
@@ -625,9 +621,9 @@ Cloudinary는 크기 조정, AI 생성 채우기, 플랫폼별 형식 지정 등
 
 SearchAPI.io는 Research & Intelligence 하위 에이전트에 실시간 Google 검색 결과, Google 트렌드 데이터, Google Ads 투명성 센터 액세스를 제공합니다.
 
-1. **[SearchAPI.io 회원가입](https://www.searchapi.io/signup)**으로 이동합니다.
+1. **[SearchAPI.io 회원가입](https://www.searchapi.io/users/sign_up)**으로 이동합니다.
    - 무료 등급: 검색 100회/월
-2. 회원가입 후 **[Dashboard → API Key](https://www.searchapi.io/dashboard)**로 이동합니다.
+2. 회원가입 후 **[Dashboard → API Key](https://www.searchapi.io/)**로 이동합니다.
 3. **API 키 복사** → `SEARCHAPI_API_KEY`
 
 #### SearchAPI가 에이전트에 연결하는 방법
@@ -698,7 +694,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | 설정 | 가치 |
 |---------|---------|
 | 이름 | `Google Ads API 에이전트` |
-| 모델 | `claude-opus-4-5` (인류학) |
+| 모델 | `claude-opus-5-5` (인류학) |
 | 액세스 | 비공개 |
 
 2. **설명 설정:**
@@ -962,7 +958,7 @@ checkpoints, and creative assets via Cloudinary.
 | 설정 | 가치 |
 |---------|---------|
 | 이름 | 'Baymax — Creative Innovate' |
-| 모델 | `claude-sonnet-4-5` ⚡ *(더 가벼운 모델 — 의도적)* |
+| 모델 | `claude-sonnet-5-5` ⚡ *(더 가벼운 모델 — 의도적)* |
 | 액세스 | 채팅 전용 |
 | 시스템 프롬프트 | `프롬프트/하위 에이전트/06_creative_innovate.md` |
 
@@ -1017,10 +1013,10 @@ checkpoints, and creative assets via Cloudinary.
 
 ```
 You: "Install the google-ads package"
-Expected: Agent runs code_interpreter to pip install google-ads>=28.1.0
+Expected: Agent runs code_interpreter to pip install google-ads>=35.2.0
 ```### 테스트 2: 계정 연결```
 You: "Test my Google Ads connection"
-Expected: Agent uses Account Access Checker → test_connection
+Expected: Agent uses Account Access Checker → list_accessible
          Shows list of accessible accounts
 ```### 테스트 3: 계정 요약```
 You: "Show me an account summary for [YOUR ACCOUNT NAME]"
@@ -1080,7 +1076,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1138,7 +1134,7 @@ Cloudflare Buddy 프로덕션 아키텍처(Durable Objects, Vectorize, D1, R2, A
 
 ### "google-ads 패키지를 찾을 수 없습니다."
 
-시스템 프롬프트는 모든 대화가 시작될 때 `pip install google-ads>=28.1.0`을 실행하도록 에이전트에 지시합니다. 실패한 경우:
+시스템 프롬프트는 모든 대화가 시작될 때 `pip install google-ads>=35.2.0`을 실행하도록 에이전트에 지시합니다. 실패한 경우:
 - `code_interpreter`가 활성화되어 있는지 확인하세요.
 - 첫 번째 메시지에서 수동으로 설치를 실행해 보세요.
 

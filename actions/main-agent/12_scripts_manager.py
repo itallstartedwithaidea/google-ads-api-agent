@@ -1,5 +1,5 @@
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
@@ -37,7 +37,7 @@ def resolve_customer_id(client, search=None, customer_id=None):
 def run(action, search=None, customer_id=None, name=None, name_contains=None,
         status=None, last_run_status=None, script_id=None, code=None, limit=100):
     """
-    Note: Google Ads API v22 does not expose Scripts directly.
+    Note: The Google Ads API does not expose Scripts directly.
     Scripts are managed through the Google Ads UI or Apps Script.
 
     This action provides guidance on using Scripts.

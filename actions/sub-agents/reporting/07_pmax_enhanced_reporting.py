@@ -7,6 +7,39 @@ except ImportError:
     from google.ads.googleads.client import GoogleAdsClient
     from google.ads.googleads.errors import GoogleAdsException
 
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
+
 def get_client(login_customer_id=None):
     credentials = {
         "developer_token": secrets["DEVELOPER_TOKEN"],
@@ -17,7 +50,7 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         credentials["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(credentials, version="v19")
+    return GoogleAdsClient.load_from_dict(credentials)
 
 def generate_pmax_preview_html(asset_group_data, channel="search"):
     """Generate HTML preview for Performance Max asset groups across channels."""
@@ -108,10 +141,11 @@ def generate_pmax_preview_html(asset_group_data, channel="search"):
 
     return preview_html
 
+# Google reports impressions, and nothing else, for Performance Max placements.
 def get_pmax_placements(client, customer_id, campaign_id=None, date_range="LAST_30_DAYS", limit=100):
     ga_service = client.get_service("GoogleAdsService")
 
-    where = f"segments.date DURING {date_range}"
+    where = date_clause(date_range)
     if campaign_id:
         where += f" AND campaign.id = {campaign_id}"
 
@@ -122,10 +156,7 @@ def get_pmax_placements(client, customer_id, campaign_id=None, date_range="LAST_
             performance_max_placement_view.placement,
             performance_max_placement_view.placement_type,
             performance_max_placement_view.display_name,
-            metrics.impressions,
-            metrics.clicks,
-            metrics.cost_micros,
-            metrics.conversions
+            metrics.impressions
         FROM performance_max_placement_view
         WHERE {where}
         ORDER BY metrics.impressions DESC
@@ -142,11 +173,7 @@ def get_pmax_placements(client, customer_id, campaign_id=None, date_range="LAST_
             "placement_type": str(pv.placement_type.name) if pv.placement_type else "UNKNOWN",
             "display_name": pv.display_name if pv.display_name else "",
             "metrics": {
-                "impressions": row.metrics.impressions,
-                "clicks": row.metrics.clicks,
-                "cost": round(row.metrics.cost_micros / 1000000, 2),
-                "conversions": round(row.metrics.conversions, 2),
-                "ctr": round((row.metrics.clicks / row.metrics.impressions * 100), 2) if row.metrics.impressions > 0 else 0
+                "impressions": row.metrics.impressions
             }
         })
 
@@ -155,19 +182,16 @@ def get_pmax_placements(client, customer_id, campaign_id=None, date_range="LAST_
     for p in placements:
         pt = p["placement_type"]
         if pt not in by_type:
-            by_type[pt] = {"count": 0, "impressions": 0, "clicks": 0, "cost": 0, "conversions": 0}
+            by_type[pt] = {"count": 0, "impressions": 0}
         by_type[pt]["count"] += 1
         by_type[pt]["impressions"] += p["metrics"]["impressions"]
-        by_type[pt]["clicks"] += p["metrics"]["clicks"]
-        by_type[pt]["cost"] += p["metrics"]["cost"]
-        by_type[pt]["conversions"] += p["metrics"]["conversions"]
 
     return {"placements": placements, "summary_by_type": by_type, "total_placements": len(placements)}
 
 def get_asset_combinations(client, customer_id, campaign_id=None, asset_group_id=None, date_range="LAST_30_DAYS", limit=50):
     ga_service = client.get_service("GoogleAdsService")
 
-    where = f"segments.date DURING {date_range}"
+    where = date_clause(date_range)
     if campaign_id:
         where += f" AND campaign.id = {campaign_id}"
     if asset_group_id:
@@ -215,7 +239,7 @@ def get_asset_combinations(client, customer_id, campaign_id=None, asset_group_id
 def get_asset_performance(client, customer_id, campaign_id=None, asset_group_id=None, date_range="LAST_30_DAYS", limit=100):
     ga_service = client.get_service("GoogleAdsService")
 
-    where = f"segments.date DURING {date_range}"
+    where = date_clause(date_range)
     if campaign_id:
         where += f" AND campaign.id = {campaign_id}"
     if asset_group_id:
@@ -229,28 +253,32 @@ def get_asset_performance(client, customer_id, campaign_id=None, asset_group_id=
             asset_group.name,
             asset_group_asset.asset,
             asset_group_asset.field_type,
-            asset_group_asset.performance_label,
+            asset_group_asset.primary_status,
             asset_group_asset.status,
             asset.id,
             asset.name,
             asset.type,
             asset.text_asset.text,
-            asset.image_asset.full_size.url
+            asset.image_asset.full_size.url,
+            metrics.impressions,
+            metrics.clicks,
+            metrics.cost_micros,
+            metrics.conversions
         FROM asset_group_asset
         WHERE {where}
-        ORDER BY asset_group_asset.performance_label DESC
+        ORDER BY metrics.conversions DESC
         LIMIT {limit}
     """
 
     assets = []
-    performance_summary = {"BEST": 0, "GOOD": 0, "LOW": 0, "LEARNING": 0, "PENDING": 0, "UNKNOWN": 0}
+    status_summary = {}
 
     for row in ga_service.search(customer_id=customer_id, query=query):
         aga = row.asset_group_asset
         asset = row.asset
 
-        perf_label = str(aga.performance_label.name) if aga.performance_label else "UNKNOWN"
-        performance_summary[perf_label] = performance_summary.get(perf_label, 0) + 1
+        primary_status = aga.primary_status.name
+        status_summary[primary_status] = status_summary.get(primary_status, 0) + 1
 
         # Get asset content
         content = ""
@@ -268,63 +296,70 @@ def get_asset_performance(client, customer_id, campaign_id=None, asset_group_id=
             "asset_name": asset.name if asset.name else "",
             "asset_type": str(asset.type_.name) if asset.type_ else "UNKNOWN",
             "field_type": str(aga.field_type.name) if aga.field_type else "UNKNOWN",
-            "performance_label": perf_label,
+            "primary_status": primary_status,
             "status": str(aga.status.name) if aga.status else "UNKNOWN",
-            "content": content[:200] if content else ""
+            "content": content[:200] if content else "",
+            "metrics": {
+                "impressions": row.metrics.impressions,
+                "clicks": row.metrics.clicks,
+                "cost": round(row.metrics.cost_micros / 1000000, 2),
+                "conversions": round(row.metrics.conversions, 2)
+            }
         })
 
-    # Sort by performance
-    perf_order = {"BEST": 0, "GOOD": 1, "LOW": 2, "LEARNING": 3, "PENDING": 4, "UNKNOWN": 5}
-    assets.sort(key=lambda x: perf_order.get(x["performance_label"], 5))
-
-    return {"assets": assets, "performance_summary": performance_summary, "total": len(assets)}
+    return {"assets": assets, "summary_by_primary_status": status_summary, "total": len(assets)}
 
 def get_pmax_search_terms(client, customer_id, campaign_id=None, date_range="LAST_30_DAYS", limit=100):
+    """Search categories. Google answers for one campaign at a time and gives no cost."""
     ga_service = client.get_service("GoogleAdsService")
 
-    where = f"segments.date DURING {date_range} AND campaign.advertising_channel_type = 'PERFORMANCE_MAX'"
     if campaign_id:
-        where += f" AND campaign.id = {campaign_id}"
-
-    query = f"""
-        SELECT
-            campaign.id,
-            campaign.name,
-            campaign_search_term_insight.category_label,
-            metrics.impressions,
-            metrics.clicks,
-            metrics.cost_micros,
-            metrics.conversions
-        FROM campaign_search_term_insight
-        WHERE {where}
-        ORDER BY metrics.impressions DESC
-        LIMIT {limit}
-    """
+        campaigns = [campaign_id]
+    else:
+        campaigns_query = f"""
+            SELECT campaign.id, metrics.impressions
+            FROM campaign
+            WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX' AND {date_clause(date_range)}
+            ORDER BY metrics.impressions DESC
+            LIMIT 10
+        """
+        campaigns = [row.campaign.id for row in ga_service.search(customer_id=customer_id, query=campaigns_query)]
 
     search_terms = []
-    try:
+    for cid in campaigns:
+        query = f"""
+            SELECT
+                campaign.id,
+                campaign.name,
+                campaign_search_term_insight.category_label,
+                metrics.impressions,
+                metrics.clicks,
+                metrics.conversions
+            FROM campaign_search_term_insight
+            WHERE {date_clause(date_range)}
+                AND campaign_search_term_insight.campaign_id = {cid}
+            ORDER BY metrics.impressions DESC
+            LIMIT {limit}
+        """
         for row in ga_service.search(customer_id=customer_id, query=query):
-            st = row.campaign_search_term_insight
             search_terms.append({
                 "campaign_id": row.campaign.id,
                 "campaign_name": row.campaign.name,
-                "category": st.category_label if st.category_label else "Unknown",
+                "category": row.campaign_search_term_insight.category_label or "Unknown",
                 "metrics": {
                     "impressions": row.metrics.impressions,
                     "clicks": row.metrics.clicks,
-                    "cost": round(row.metrics.cost_micros / 1000000, 2),
                     "conversions": round(row.metrics.conversions, 2)
                 }
             })
-    except:
-        pass
 
-    return {"search_term_categories": search_terms, "total": len(search_terms)}
+    search_terms.sort(key=lambda x: x["metrics"]["impressions"], reverse=True)
+    return {"search_term_categories": search_terms[:limit], "total": len(search_terms)}
 
 def get_asset_group_previews(client, customer_id, campaign_id=None, page=1, page_size=3, date_range="LAST_30_DAYS"):
     ga_service = client.get_service("GoogleAdsService")
 
-    where = f"segments.date DURING {date_range} AND campaign.advertising_channel_type = 'PERFORMANCE_MAX'"
+    where = f"{date_clause(date_range)} AND campaign.advertising_channel_type = 'PERFORMANCE_MAX'"
     if campaign_id:
         where += f" AND campaign.id = {campaign_id}"
 
@@ -347,8 +382,7 @@ def get_asset_group_previews(client, customer_id, campaign_id=None, page=1, page
         FROM asset_group
         WHERE {where}
         ORDER BY metrics.cost_micros DESC
-        LIMIT {page_size}
-        OFFSET {offset}
+        LIMIT {offset + page_size}
     """
 
     # Get total count
@@ -361,7 +395,7 @@ def get_asset_group_previews(client, customer_id, campaign_id=None, page=1, page
         pass
 
     asset_groups = []
-    for row in ga_service.search(customer_id=customer_id, query=query):
+    for row in list(ga_service.search(customer_id=customer_id, query=query))[offset:]:
         ag = row.asset_group
 
         ag_data = {

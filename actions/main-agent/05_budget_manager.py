@@ -9,7 +9,7 @@ except ImportError:
     from google.ads.googleads.client import GoogleAdsClient
     from google.ads.googleads.errors import GoogleAdsException
 
-API_VERSION = "v22"
+API_VERSION = "library default"  # newest version the installed google-ads package supports
 SORT_FIELDS = {'amount': 'campaign_budget.amount_micros DESC', 'name': 'campaign_budget.name ASC', 'campaigns_using': 'campaign_budget.reference_count DESC'}
 
 def get_client(login_customer_id=None):
@@ -22,7 +22,7 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         config["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(config, version=API_VERSION)
+    return GoogleAdsClient.load_from_dict(config)
 
 def dollars_to_micros(dollars):
     if dollars is None:

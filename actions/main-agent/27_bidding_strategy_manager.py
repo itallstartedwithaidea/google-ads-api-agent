@@ -1,6 +1,6 @@
 # ============================================
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 
@@ -21,20 +21,20 @@ def switch_bidding_strategy(client, cid, campaign_id, new_strategy, target_cpa=N
     op = client.get_type("CampaignOperation"); c = op.update
     c.resource_name = f"customers/{cid}/campaigns/{campaign_id}"
     fm = []
-    if new_strategy == "MAXIMIZE_CONVERSIONS": c.maximize_conversions.target_cpa_micros = int(target_cpa*MICROS) if target_cpa else 0; fm.append("maximize_conversions")
+    if new_strategy == "MAXIMIZE_CONVERSIONS": c.maximize_conversions.target_cpa_micros = int(target_cpa*MICROS) if target_cpa else 0; fm.append("maximize_conversions.target_cpa_micros")
     elif new_strategy == "TARGET_CPA":
         if not target_cpa: return {"status": "error", "message": "target_cpa required"}
         c.target_cpa.target_cpa_micros = int(target_cpa*MICROS)
-        if max_cpc_limit: c.target_cpa.cpc_bid_ceiling_micros = int(max_cpc_limit*MICROS)
-        fm.append("target_cpa")
-    elif new_strategy == "MAXIMIZE_CONVERSION_VALUE": c.maximize_conversion_value.target_roas = target_roas if target_roas else 0; fm.append("maximize_conversion_value")
+        fm.append("target_cpa.target_cpa_micros")
+        if max_cpc_limit: c.target_cpa.cpc_bid_ceiling_micros = int(max_cpc_limit*MICROS); fm.append("target_cpa.cpc_bid_ceiling_micros")
+    elif new_strategy == "MAXIMIZE_CONVERSION_VALUE": c.maximize_conversion_value.target_roas = target_roas if target_roas else 0; fm.append("maximize_conversion_value.target_roas")
     elif new_strategy == "TARGET_ROAS":
         if not target_roas: return {"status": "error", "message": "target_roas required"}
         c.target_roas.target_roas = target_roas
-        if max_cpc_limit: c.target_roas.cpc_bid_ceiling_micros = int(max_cpc_limit*MICROS)
-        fm.append("target_roas")
-    elif new_strategy == "MAXIMIZE_CLICKS": c.maximize_clicks.cpc_bid_ceiling_micros = int(max_cpc_limit*MICROS) if max_cpc_limit else 0; fm.append("maximize_clicks")
-    elif new_strategy == "MANUAL_CPC": c.manual_cpc.enhanced_cpc_enabled = True; fm.append("manual_cpc")
+        fm.append("target_roas.target_roas")
+        if max_cpc_limit: c.target_roas.cpc_bid_ceiling_micros = int(max_cpc_limit*MICROS); fm.append("target_roas.cpc_bid_ceiling_micros")
+    elif new_strategy == "MAXIMIZE_CLICKS": c.target_spend.cpc_bid_ceiling_micros = int(max_cpc_limit*MICROS) if max_cpc_limit else 0; fm.append("target_spend.cpc_bid_ceiling_micros")
+    elif new_strategy == "MANUAL_CPC": c.manual_cpc.enhanced_cpc_enabled = False; fm.append("manual_cpc.enhanced_cpc_enabled")
     else: return {"status": "error", "message": f"Unknown strategy: {new_strategy}"}
     op.update_mask.paths.extend(fm)
     try:
@@ -98,4 +98,3 @@ def run(action, search=None, customer_id=None, campaign_id=None, new_strategy=No
             return {"status": "success", "message": f"Campaign added to portfolio {portfolio_strategy_id}"}
         except GoogleAdsException as ex: return {"status": "error", "message": str(ex.failure.errors[0].message)}
     else: return {"status": "error", "message": f"Unknown action: {action}"}
-python

@@ -1,11 +1,44 @@
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 import json
 
 MICROS = 1_000_000
+
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
 
 def get_client():
     return GoogleAdsClient.load_from_dict({
@@ -53,10 +86,7 @@ def list_conversion_actions(client, customer_id, category=None, status=None, nam
             conversion_action.attribution_model_settings.attribution_model,
             conversion_action.value_settings.default_value,
             conversion_action.click_through_lookback_window_days,
-            metrics.conversions,
-            metrics.conversions_value,
-            metrics.all_conversions,
-            metrics.all_conversions_value
+            conversion_action.resource_name
         FROM conversion_action
         WHERE conversion_action.status != 'REMOVED'
     """
@@ -69,10 +99,26 @@ def list_conversion_actions(client, customer_id, category=None, status=None, nam
 
     response = ga_service.search(customer_id=customer_id, query=query)
 
+    # The conversion_action table only reports all_conversions, so the totals come from the account.
+    totals = {}
+    metrics_query = f"""
+        SELECT
+            segments.conversion_action,
+            metrics.conversions,
+            metrics.conversions_value,
+            metrics.all_conversions,
+            metrics.all_conversions_value
+        FROM customer
+        WHERE {date_clause(date_range)}
+    """
+    for row in ga_service.search(customer_id=customer_id, query=metrics_query):
+        totals[row.segments.conversion_action] = row.metrics
+
     results = []
     for row in response:
-        conv_value = row.metrics.conversions_value
-        conversions = row.metrics.conversions
+        metrics = totals.get(row.conversion_action.resource_name)
+        conv_value = metrics.conversions_value if metrics else 0
+        conversions = metrics.conversions if metrics else 0
         name = row.conversion_action.name
 
         if name_contains and name_contains.lower() not in name.lower():
@@ -97,8 +143,8 @@ def list_conversion_actions(client, customer_id, category=None, status=None, nam
             "lookback_window_days": row.conversion_action.click_through_lookback_window_days,
             "conversions": round(conversions, 2),
             "conversions_value": round(conv_value, 2),
-            "all_conversions": round(row.metrics.all_conversions, 2),
-            "all_conversions_value": round(row.metrics.all_conversions_value, 2)
+            "all_conversions": round(metrics.all_conversions, 2) if metrics else 0,
+            "all_conversions_value": round(metrics.all_conversions_value, 2) if metrics else 0
         })
 
     return {
@@ -125,7 +171,7 @@ def create_conversion_action(client, customer_id, name, category, counting_type=
     category_enum = client.enums.ConversionActionCategoryEnum
     category_map = {
         "PURCHASE": category_enum.PURCHASE,
-        "LEAD": category_enum.LEAD,
+        "LEAD": category_enum.SUBMIT_LEAD_FORM,
         "SIGNUP": category_enum.SIGNUP,
         "PAGE_VIEW": category_enum.PAGE_VIEW,
         "ADD_TO_CART": category_enum.ADD_TO_CART,
@@ -148,19 +194,16 @@ def create_conversion_action(client, customer_id, name, category, counting_type=
 
     conv_action.click_through_lookback_window_days = lookback_window_days
 
+    # Google retired the first click, linear, time decay and position-based models.
     attr_enum = client.enums.AttributionModelEnum
     attr_map = {
         "DATA_DRIVEN": attr_enum.GOOGLE_SEARCH_ATTRIBUTION_DATA_DRIVEN,
-        "LAST_CLICK": attr_enum.GOOGLE_SEARCH_ATTRIBUTION_LAST_CLICK,
-        "FIRST_CLICK": attr_enum.GOOGLE_SEARCH_ATTRIBUTION_FIRST_CLICK,
-        "LINEAR": attr_enum.GOOGLE_SEARCH_ATTRIBUTION_LINEAR,
-        "TIME_DECAY": attr_enum.GOOGLE_SEARCH_ATTRIBUTION_TIME_DECAY,
-        "POSITION_BASED": attr_enum.GOOGLE_SEARCH_ATTRIBUTION_POSITION_BASED
+        "LAST_CLICK": attr_enum.GOOGLE_ADS_LAST_CLICK
     }
-    conv_action.attribution_model_settings.attribution_model = attr_map.get(
-        attribution_model.upper().replace("GOOGLE_SEARCH_ATTRIBUTION_", ""),
-        attr_enum.GOOGLE_SEARCH_ATTRIBUTION_DATA_DRIVEN
-    )
+    model = attribution_model.upper().replace("GOOGLE_SEARCH_ATTRIBUTION_", "").replace("GOOGLE_ADS_", "")
+    if model not in attr_map:
+        return {"status": "error", "message": "attribution_model must be DATA_DRIVEN or LAST_CLICK"}
+    conv_action.attribution_model_settings.attribution_model = attr_map[model]
 
     try:
         response = conv_service.mutate_conversion_actions(

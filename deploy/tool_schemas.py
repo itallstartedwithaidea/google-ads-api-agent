@@ -6,7 +6,7 @@ Usage:
     from deploy.tool_schemas import MAIN_AGENT_TOOLS, get_sub_agent_tools
     
     response = client.messages.create(
-        model="claude-opus-4-5-20251101",
+        model="claude-opus-5-5",
         tools=MAIN_AGENT_TOOLS,
         ...
     )
@@ -228,7 +228,13 @@ MAIN_AGENT_TOOLS = [
                 "cost_max": {"type": "number"},
                 "sort_by": {"type": "string", "default": "name"},
                 "limit": {"type": "integer", "default": 100},
-                "include_metrics": {"type": "boolean", "default": False}
+                "include_metrics": {"type": "boolean", "default": False},
+                "data": {"type": "object", "description": "For update_status and update_ad_group_status: {status: ENABLED or PAUSED}"},
+                "ad_group_name": {"type": "string", "description": "Name for create_ad_group"},
+                "default_cpc": {"type": "number", "description": "Default bid in DOLLARS, for create_ad_group and update_ad_group_bid"},
+                "bidding_strategy_type": {"type": "string"},
+                "conversions_min": {"type": "number"},
+                "conversions_max": {"type": "number"}
             },
             "required": ["action"]
         }
@@ -252,11 +258,11 @@ MAIN_AGENT_TOOLS = [
     # ── 11. Account Access Checker ────────────────────────────────────────
     {
         "name": "account_access_checker",
-        "description": "Check accessible Google Ads accounts, search by name, discover accounts, test connection, get MCC hierarchy.",
+        "description": "Check accessible Google Ads accounts, search by name, get MCC hierarchy.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "operation": {"type": "string", "enum": ["list_accessible", "discover", "find", "search", "get_hierarchy", "test_connection"], "default": "list_accessible"},
+                "operation": {"type": "string", "enum": ["list_accessible", "find", "search", "get_hierarchy"], "default": "list_accessible"},
                 "customer_id": {"type": "string"},
                 "login_customer_id": {"type": "string"},
                 "search": {"type": "string"}
@@ -272,7 +278,7 @@ MAIN_AGENT_TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string"},
+                "action": {"type": "string", "enum": ["list_scripts", "create_script", "run_script", "get_script_logs"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "name": {"type": "string"},
@@ -358,12 +364,13 @@ MAIN_AGENT_TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["init_session", "cache_query_plan", "prepare_handoff", "receive_handoff", "sync_sub_agent_state", "receive_sub_agent_result", "search_files", "register_file"]},
+                "action": {"type": "string", "enum": ["init_session", "cache_query_plan", "get_cached_plan", "prepare_handoff", "sync_sub_agent_state", "receive_sub_agent_result", "search_files"]},
                 "session_id": {"type": "string"},
                 "session_name": {"type": "string"},
                 "account_context": {"type": "object"},
                 "target_agent": {"type": "string"},
                 "task_description": {"type": "string"},
+                "plan_name": {"type": "string", "description": "Required for cache_query_plan and get_cached_plan"},
                 "query_plan": {"type": "object"},
                 "file_ids": {"type": "array", "items": {"type": "string"}},
                 "context_budget_tokens": {"type": "integer"},
@@ -385,7 +392,7 @@ MAIN_AGENT_TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["upload", "resize", "platform_resize", "gen_fill", "batch_resize", "get_info", "list_assets"]},
+                "action": {"type": "string", "enum": ["upload_image", "upload_video", "resize_image", "resize_for_platform", "batch_resize", "get_platform_presets"]},
                 "file_url": {"type": "string"},
                 "public_id": {"type": "string"},
                 "width": {"type": "integer"},
@@ -393,7 +400,8 @@ MAIN_AGENT_TOOLS = [
                 "crop": {"type": "string", "enum": ["fill", "fill_pad", "crop", "scale", "fit", "limit", "pad"]},
                 "gravity": {"type": "string"},
                 "use_gen_fill": {"type": "boolean"},
-                "platform_preset": {"type": "string"}
+                "platform_preset": {"type": "string", "description": "One preset, for resize_for_platform"},
+                "platform_presets": {"type": "array", "items": {"type": "string"}, "description": "Several presets, for batch_resize"}
             },
             "required": ["action"]
         }
@@ -406,7 +414,7 @@ MAIN_AGENT_TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["get_account_summary", "build_query_plan", "validate_completeness", "estimate_row_count", "get_query_budget"]},
+                "action": {"type": "string", "enum": ["get_account_summary", "build_query_plan", "validate_completeness", "estimate_row_count"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "date_range": {"type": "string", "default": "LAST_30_DAYS"},
@@ -416,7 +424,9 @@ MAIN_AGENT_TOOLS = [
                 "cost_max": {"type": "number"},
                 "conversions_min": {"type": "number"},
                 "campaign_type": {"type": "string"},
-                "status": {"type": "string", "default": "ENABLED"}
+                "status": {"type": "string", "default": "ENABLED"},
+                "detail_cost_total": {"type": "number", "description": "Cost total to compare, for validate_completeness"},
+                "detail_row_count": {"type": "integer", "description": "Row count to compare, for validate_completeness"}
             },
             "required": ["action"]
         }
@@ -429,7 +439,7 @@ MAIN_AGENT_TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list", "apply", "dismiss", "get_impact"]},
+                "action": {"type": "string", "enum": ["list_recommendations", "apply_recommendation", "dismiss_recommendation", "get_recommendation_impact"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "rec_type": {"type": "string"},
@@ -497,11 +507,12 @@ MAIN_AGENT_TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list_device_performance", "update_bid_modifier", "get_recommendations"]},
+                "action": {"type": "string", "enum": ["list_device_performance", "update_device_bid_modifier", "get_device_recommendations"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "date_range": {"type": "string", "default": "LAST_30_DAYS"},
                 "campaign_ids": {"type": "array", "items": {"type": "string"}},
+                "campaign_id": {"type": "string", "description": "Required for update_device_bid_modifier"},
                 "device": {"type": "string", "enum": ["DESKTOP", "MOBILE", "TABLET"]},
                 "bid_modifier": {"type": "number"},
                 "cost_min": {"type": "number"},
@@ -534,22 +545,21 @@ MAIN_AGENT_TOOLS = [
     # ── 25. Campaign Creator ──────────────────────────────────────────────
     {
         "name": "campaign_creator",
-        "description": "Create new campaigns — Search, PMax, Display, Demand Gen, Shopping. All budgets in DOLLARS. Default: PAUSED.",
+        "description": "Create new campaigns — Search, PMax and Display. All budgets in DOLLARS. Default: PAUSED.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["create_search_campaign", "create_pmax_campaign", "create_display_campaign", "create_demand_gen_campaign", "create_shopping_campaign"]},
+                "action": {"type": "string", "enum": ["create_search_campaign", "create_pmax_campaign", "create_display_campaign"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "name": {"type": "string"},
                 "daily_budget": {"type": "number", "description": "Daily budget in DOLLARS (100 = $100/day)"},
-                "bidding_strategy": {"type": "string", "default": "MAXIMIZE_CONVERSIONS"},
+                "bidding_strategy": {"type": "string", "enum": ["MAXIMIZE_CONVERSIONS", "TARGET_CPA", "TARGET_ROAS", "MAXIMIZE_CLICKS", "MANUAL_CPC"], "default": "MAXIMIZE_CONVERSIONS"},
                 "target_cpa": {"type": "number"},
                 "target_roas": {"type": "number"},
                 "geo_targets": {"type": "array", "items": {"type": "string"}},
-                "language_codes": {"type": "array", "items": {"type": "string"}},
-                "start_date": {"type": "string"},
-                "end_date": {"type": "string"},
+                "start_date": {"type": "string", "description": "YYYY-MM-DD"},
+                "end_date": {"type": "string", "description": "YYYY-MM-DD"},
                 "status": {"type": "string", "default": "PAUSED"},
                 "final_url": {"type": "string"}
             },
@@ -560,17 +570,21 @@ MAIN_AGENT_TOOLS = [
     # ── 26. Ad Schedule Manager ───────────────────────────────────────────
     {
         "name": "ad_schedule_manager",
-        "description": "Manage ad schedules — get/set/remove schedules, analyze hourly performance, get scheduling recommendations.",
+        "description": "Manage ad schedules — get/set/remove schedules, analyze hourly performance.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["get_ad_schedule", "set_ad_schedule", "remove_ad_schedule", "get_hourly_performance", "get_schedule_recommendations"]},
+                "action": {"type": "string", "enum": ["get_ad_schedule", "set_ad_schedule", "remove_ad_schedule", "get_hourly_performance"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "campaign_id": {"type": "string"},
                 "day_of_week": {"type": "string", "enum": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]},
                 "start_hour": {"type": "integer"},
                 "end_hour": {"type": "integer"},
+                "start_minute": {"type": "string", "enum": ["ZERO", "FIFTEEN", "THIRTY", "FORTY_FIVE"]},
+                "end_minute": {"type": "string", "enum": ["ZERO", "FIFTEEN", "THIRTY", "FORTY_FIVE"]},
+                "criterion_resource_name": {"type": "string", "description": "Required for remove_ad_schedule; get it from get_ad_schedule"},
+                "campaign_ids": {"type": "array", "items": {"type": "string"}},
                 "bid_modifier": {"type": "number", "default": 1.0},
                 "date_range": {"type": "string", "default": "LAST_30_DAYS"},
                 "limit": {"type": "integer", "default": 100}
@@ -606,11 +620,11 @@ MAIN_AGENT_TOOLS = [
     # ── 28. PMax Asset Group Manager ──────────────────────────────────────
     {
         "name": "pmax_asset_group_manager",
-        "description": "Manage Performance Max asset groups — list, create, add/remove assets, set audience signals, get performance.",
+        "description": "Manage Performance Max asset groups — list, create, add text assets, get asset performance.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list_asset_groups", "create_asset_group", "add_assets", "remove_asset", "set_audience_signal", "get_asset_performance"]},
+                "action": {"type": "string", "enum": ["list_asset_groups", "create_asset_group", "add_assets", "get_asset_performance"]},
                 "search": {"type": "string"},
                 "customer_id": {"type": "string"},
                 "campaign_id": {"type": "string"},
@@ -618,10 +632,8 @@ MAIN_AGENT_TOOLS = [
                 "name": {"type": "string"},
                 "final_url": {"type": "string"},
                 "status": {"type": "string", "default": "PAUSED"},
-                "asset_type": {"type": "string", "enum": ["HEADLINE", "DESCRIPTION", "MARKETING_IMAGE", "SQUARE_MARKETING_IMAGE", "LOGO", "LANDSCAPE_LOGO", "BUSINESS_NAME"]},
+                "asset_type": {"type": "string", "enum": ["HEADLINE", "DESCRIPTION", "BUSINESS_NAME"]},
                 "texts": {"type": "array", "items": {"type": "string"}},
-                "image_urls": {"type": "array", "items": {"type": "string"}},
-                "performance_label": {"type": "string", "enum": ["BEST", "GOOD", "LOW", "LEARNING"]},
                 "date_range": {"type": "string", "default": "LAST_30_DAYS"},
                 "limit": {"type": "integer", "default": 100}
             },

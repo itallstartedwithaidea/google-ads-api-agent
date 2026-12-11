@@ -6,7 +6,7 @@
 
 [English](README.md) | [Français](README.fr.md) | [Español](README.es.md) | [中文](README.zh.md) | [Nederlands](README.nl.md) | [Русский](README.ru.md) | [한국어](README.ko.md)
 
-An enterprise-grade, AI-powered Google Ads management system with **28 custom tools**, **6 specialized sub-agents**, and **live read/write access** to Google Ads accounts via the Google Ads API v23.
+An enterprise-grade, AI-powered Google Ads management system with **28 custom tools**, **6 specialized sub-agents**, and **live read/write access** to Google Ads accounts via the Google Ads API.
 
 The production version runs at **[googleadsagent.ai](https://googleadsagent.ai)** (Buddy) on Cloudflare's edge — with semantic memory, encrypted key storage, automated monitoring, and a credit-based billing system. This repo is the open-source Python agent that powers the same capabilities.
 
@@ -15,7 +15,7 @@ The production version runs at **[googleadsagent.ai](https://googleadsagent.ai)*
 ## What's New in v2.0
 
 - **Security hardening** — CORS restrictions, rate limiting, error sanitization, GAQL injection prevention
-- **Installable package** — `pip install google-ads-agent` (or download from [Releases](https://github.com/itallstartedwithaidea/google-ads-api-agent/releases))
+- **Installable package** — `pip install -e ".[all]"` from a clone (not on PyPI; downloads are on [Releases](https://github.com/itallstartedwithaidea/google-ads-api-agent/releases))
 - **MIT License** — proper open-source licensing
 - **Production architecture docs** — full Cloudflare Buddy reference in [`docs/BUDDY_ARCHITECTURE.md`](docs/BUDDY_ARCHITECTURE.md)
 - **Security policy** — [`SECURITY.md`](SECURITY.md) with vulnerability reporting and best practices
@@ -54,10 +54,6 @@ See the full [CHANGELOG](CHANGELOG.md) for details.
 ## Quick Start
 
 ```bash
-# Option 1: Install as a package
-pip install google-ads-agent
-
-# Option 2: Clone and install from source
 git clone https://github.com/itallstartedwithaidea/google-ads-api-agent.git
 cd google-ads-api-agent
 pip install -r requirements.txt
@@ -122,7 +118,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-4-5-20251101",                          │
+│      model="claude-opus-5-5",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -226,7 +222,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-4-5-20251101
+  Model: claude-opus-5-5
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -338,12 +334,12 @@ Things that might trip you up on first run:
 
 | Issue | What Happens | Fix |
 |-------|-------------|-----|
-| **google-ads import fails** | Action files need `google-ads>=28.1.0` which has C dependencies | Run `pip install -r requirements.txt` first — this is why the adapter suppresses inline pip installs |
+| **google-ads import fails** | Action files need `google-ads>=35.2.0` which has C dependencies | Run `pip install -r requirements.txt` first — this is why the adapter suppresses inline pip installs |
 | **`secrets` KeyError** | An action tries to access a credential you didn't set in `.env` | Check which credential pattern the tool uses (A/B/C/D) and verify `.env` has those keys |
 | **TypeError on run()** | Claude sends a param the run() function doesn't accept | The param filter should catch this — if it doesn't, check `python -c "from deploy import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Rate limits** | Google Ads API Basic Access = 15K ops/day, 4 req/sec | Use `cost_min`, `status`, `limit` params to reduce result sets |
 | **First load is slow** | Module loading + pip suppression adds ~1-2s on first tool call | Subsequent calls use cached modules — instant |
-| **Token costs** | claude-opus-4-5 with 28 tool definitions = ~4K tokens per request just for tools | For cost optimization, switch to `claude-sonnet-4-5-20250929` in the constructor |
+| **Token costs** | claude-opus-5-5 with 28 tool definitions = ~4K tokens per request just for tools | For cost optimization, switch to `claude-sonnet-5-5` in the constructor |
 
 ### A-8: The Deploy Package — File Reference
 
@@ -526,7 +522,7 @@ The refresh token lets the agent authenticate without user interaction. You gene
    - Check **Use your own OAuth credentials**
    - Enter your `Client ID` and `Client Secret` from Step 1A-2
    - Close the settings
-3. In the left panel, scroll to **Google Ads API v23** → check `https://www.googleapis.com/auth/adwords`
+3. In the left panel, scroll to **Google Ads API** → check `https://www.googleapis.com/auth/adwords`
 4. Click **Authorize APIs**
 5. Sign in with the Google account that has access to your Google Ads accounts
 6. Grant the requested permissions
@@ -629,9 +625,9 @@ The **Cloudinary Creative Tools** action (Action #18 on the main agent) and the 
 
 SearchAPI.io provides real-time Google search results, Google Trends data, and Google Ads Transparency Center access for the Research & Intelligence sub-agent.
 
-1. Go to **[SearchAPI.io Sign Up](https://www.searchapi.io/signup)**
+1. Go to **[SearchAPI.io Sign Up](https://www.searchapi.io/users/sign_up)**
    - Free tier: 100 searches/month
-2. After sign up, go to **[Dashboard → API Key](https://www.searchapi.io/dashboard)**
+2. After sign up, go to **[Dashboard → API Key](https://www.searchapi.io/)**
 3. **Copy your API key** → `SEARCHAPI_API_KEY`
 
 #### How SearchAPI Connects to the Agent
@@ -706,7 +702,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Setting | Value |
 |---------|-------|
 | Name | `Google Ads API Agent` |
-| Model | `claude-opus-4-5` (Anthropic) |
+| Model | `claude-opus-5-5` (Anthropic) |
 | Access | Private |
 
 2. **Set the Description:**
@@ -866,7 +862,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 | Setting | Value |
 |---------|-------|
 | Name | `Simba — Reporting & Analysis` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/01_reporting_analysis.md` |
 
@@ -885,7 +881,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 
 **Builtin Tools (9):** code_interpreter, query_executor, csv_reader, string_matcher, display_file, file_search, browser_use, researcher, google_web_search
 
-> ⚠️ Actions 3 & 4 (Interactive Keyword/Ad Viewers) use Google Ads API **v23** — all actions consolidated to v23.
+> All actions use the newest API version your installed `google-ads` package supports.
 
 ---
 
@@ -894,7 +890,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 | Setting | Value |
 |---------|-------|
 | Name | `Nemo — Research & Intelligence` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/02_research_intelligence.md` |
 
@@ -917,7 +913,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 | Setting | Value |
 |---------|-------|
 | Name | `Elsa — Optimization` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/03_optimization.md` |
 
@@ -938,7 +934,7 @@ This sub-agent's system prompt references two custom actions that need to be bui
 | Setting | Value |
 |---------|-------|
 | Name | `Aladdin — Shopping & PMax` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/04_shopping_pmax.md` |
 
@@ -958,7 +954,7 @@ This sub-agent's system prompt references one custom action that needs to be bui
 | Setting | Value |
 |---------|-------|
 | Name | `Moana — Creative` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/05_creative.md` |
 
@@ -978,7 +974,7 @@ This sub-agent's system prompt references one custom action that needs to be bui
 | Setting | Value |
 |---------|-------|
 | Name | `Baymax — Creative Innovate` |
-| Model | `claude-sonnet-4-5` ⚡ *(lighter model — intentional)* |
+| Model | `claude-sonnet-5-5` ⚡ *(lighter model — intentional)* |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/06_creative_innovate.md` |
 
@@ -1033,14 +1029,14 @@ Run these tests in order to verify the full system is working:
 
 ```
 You: "Install the google-ads package"
-Expected: Agent runs code_interpreter to pip install google-ads>=28.1.0
+Expected: Agent runs code_interpreter to pip install google-ads>=35.2.0
 ```
 
 ### Test 2: Account Connection
 
 ```
 You: "Test my Google Ads connection"
-Expected: Agent uses Account Access Checker → test_connection
+Expected: Agent uses Account Access Checker → list_accessible
          Shows list of accessible accounts
 ```
 
@@ -1132,7 +1128,7 @@ Actions that don't call external APIs: Package Installer, Session & State Manage
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1176,7 +1172,6 @@ For the Cloudflare Buddy production architecture (Durable Objects, Vectorize, D1
 |-------|----------|---------|------------|
 | **Optimization sub-agent has no actions** | 🔴 Critical | System prompt describes Recommendations Manager & Bulk Operations Manager, but neither action exists | Build them using Google Ads API, or use main agent's Recommendations Manager (#20) directly |
 | **Shopping & PMax sub-agent has no actions** | 🔴 Critical | System prompt describes Shopping & PMax Manager, but no action exists | Build it, or use main agent's PMax Asset Group Manager (#28) as a starting point |
-| **API version mismatch in Reporting** | 🟡 Medium | Interactive Keyword/Ad Viewers consolidated to v23 | Verify `google-ads` pip package handles both; consider all actions now on v23 |
 | **Pattern A vs B naming inconsistency** | 🟡 Low | Same credentials stored under different key names across actions | Just enter the same values — works fine, just confusing during setup |
 
 ---
@@ -1192,7 +1187,7 @@ The `resolve_customer_id()` function searches for accounts under your MCC. Make 
 
 ### "google-ads package not found"
 
-The system prompt instructs the agent to run `pip install google-ads>=28.1.0` at the start of every conversation. If it's failing:
+The system prompt instructs the agent to run `pip install google-ads>=35.2.0` at the start of every conversation. If it's failing:
 - Make sure `code_interpreter` is enabled
 - Try running the install manually in the first message
 

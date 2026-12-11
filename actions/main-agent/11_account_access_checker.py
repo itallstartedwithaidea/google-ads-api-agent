@@ -7,7 +7,7 @@ except ImportError:
     from google.ads.googleads.client import GoogleAdsClient
     from google.ads.googleads.errors import GoogleAdsException
 
-API_VERSION = "v22"
+API_VERSION = "library default"  # newest version the installed google-ads package supports
 
 def get_client(login_customer_id=None):
     config = {
@@ -19,7 +19,7 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         config["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(config, version=API_VERSION)
+    return GoogleAdsClient.load_from_dict(config)
 
 def run(operation="list_accessible", customer_id=None, login_customer_id=None, search=None):
     try:

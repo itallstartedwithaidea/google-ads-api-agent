@@ -1,5 +1,5 @@
 # Gemini Nano Banana AI Studio — image generation (Nano Banana / Nano Banana Pro)
-# and video generation (Veo 3.1) via the Google GenAI SDK.
+# and video generation (Gemini Omni Flash) via the Google GenAI SDK.
 import base64
 import mimetypes
 import time
@@ -20,7 +20,7 @@ except ImportError:
 
 MODELS = {
     'nano_banana_pro': {
-        'id': 'gemini-3-pro-image-preview',
+        'id': 'gemini-3-pro-image',
         'name': 'Nano Banana Pro (Gemini 3 Pro Image)',
         'icon': '🍌✨',
         'description': 'Highest quality — 4K, text rendering, grounding, thinking',
@@ -31,36 +31,24 @@ MODELS = {
         'supports_thinking': True,
     },
     'nano_banana': {
-        'id': 'gemini-2.5-flash-image',
-        'name': 'Nano Banana (Gemini 2.5 Flash Image)',
+        'id': 'gemini-3.1-flash-image',
+        'name': 'Nano Banana 2 (Gemini 3.1 Flash Image)',
         'icon': '🍌',
         'description': 'Fast, efficient image generation and editing',
         'max_resolution': '1K',
         'aspect_ratios': ['1:1', '5:4', '4:3', '3:2', '2:3', '3:4', '4:5', '9:16', '16:9', '21:9'],
     },
     'gemini_flash': {
-        'id': 'gemini-2.0-flash-preview-image-generation',
-        'name': 'Gemini Flash Image',
+        'id': 'gemini-3.1-flash-lite-image',
+        'name': 'Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)',
         'icon': '⚡',
         'description': 'Fallback image generation model',
     },
-    'imagen': {
-        'id': 'imagen-3.0-generate-002',
-        'name': 'Imagen 3',
-        'icon': '🎨',
-        'description': 'Dedicated text-to-image model (no editing)',
-    },
-    'veo': {
-        'id': 'veo-3.1-generate-preview',
-        'name': 'Veo 3.1',
+    'omni': {
+        'id': 'gemini-omni-1.2-flash',
+        'name': 'Gemini Omni Flash',
         'icon': '🎬',
-        'description': 'Video generation — 720p/1080p, native audio',
-    },
-    'veo_fast': {
-        'id': 'veo-3.1-fast-generate-preview',
-        'name': 'Veo 3.1 Fast',
-        'icon': '🎬⚡',
-        'description': 'Faster, cheaper video generation',
+        'description': 'Video generation — 3 to 15 seconds, up to 4K, native audio',
     },
 }
 
@@ -79,10 +67,12 @@ DEFAULT_AI_INSTRUCTIONS = (
 def get_api_key():
     """Gemini API key from injected secrets."""
     try:
-        return secrets.get('GEMINI_API_KEY') or secrets.get('GOOGLE_API_KEY')
+        return (secrets.get('GOOGLE_AI_API_KEY') or secrets.get('GEMINI_API_KEY')
+                or secrets.get('GOOGLE_API_KEY'))
     except NameError:
         import os
-        return os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
+        return (os.environ.get('GOOGLE_AI_API_KEY') or os.environ.get('GEMINI_API_KEY')
+                or os.environ.get('GOOGLE_API_KEY'))
 
 def save_binary_file(data, prefix='gemini', extension='png'):
     """Save binary data to a timestamped file and return the filename."""
@@ -232,215 +222,68 @@ def generate_image_sdk(prompt, image_url=None, aspect_ratio='1:1', resolution=No
     }
 
 # =============================================================================
-# VIDEO GENERATION USING SDK - Based on Veo Studio reference
+# VIDEO GENERATION
 # =============================================================================
 
-def generate_video_sdk(prompt, image_url=None, aspect_ratio='16:9', duration=8, 
-                       resolution='720p', fast=False):
-    """
-    Generate video using Google GenAI SDK.
-    Based on Veo Studio reference implementation.
-    """
+def generate_video_sdk(prompt, image_url=None, aspect_ratio='16:9', duration=8, resolution='720p'):
+    """Generate a video with Gemini Omni Flash. Google shut down the Veo preview models in October 2026."""
     api_key = get_api_key()
     if not api_key:
         return {'status': 'error', 'message': 'Gemini API key not configured'}
 
     client = genai.Client(api_key=api_key)
+    model_info = MODELS['omni']
 
-    model_key = 'veo_fast' if fast else 'veo'
-    model_info = MODELS[model_key]
-
-    # Validate aspect ratio for video (only 16:9 and 9:16 supported)
     if aspect_ratio not in ['16:9', '9:16']:
         aspect_ratio = '16:9'
+    duration = min(max(int(duration), 3), 15)
 
-    debug_info = {}
+    content = [{'type': 'text', 'text': prompt}]
+    if image_url:
+        img_data = download_image_as_base64(image_url)
+        if 'error' in img_data:
+            return {'status': 'error', 'message': f'Failed to load image: {img_data["error"]}'}
+        content.insert(0, {'type': 'image', 'data': img_data['data'], 'mime_type': img_data['mime_type']})
 
     try:
-        # Build config matching Veo Studio pattern
-        config = types.GenerateVideosConfig(
-            number_of_videos=1,
-            aspect_ratio=aspect_ratio,
-            resolution=resolution
+        interaction = client.interactions.create(
+            model=model_info['id'],
+            input=content,
+            response_format={
+                'type': 'video',
+                'aspect_ratio': aspect_ratio,
+                'resolution': resolution,
+                'duration': f'{duration}s',
+                'delivery': 'uri'  # inline delivery stops at 4 MB
+            }
         )
+        video = interaction.output_video
+        if not video or not video.uri:
+            return {'status': 'error', 'message': 'No video in response', 'model': model_info['name']}
 
-        # Prepare image if provided (for image-to-video)
-        image_param = None
-        if image_url:
-            img_data = download_image_as_base64(image_url)
-            if 'error' not in img_data:
-                image_param = types.Image(
-                    image_bytes=base64.b64decode(img_data['data']),
-                    mime_type=img_data['mime_type']
-                )
-                debug_info['image_provided'] = True
-
-        # Start video generation
-        debug_info['model'] = model_info['id']
-        debug_info['config'] = {'aspect_ratio': aspect_ratio, 'resolution': resolution}
-
-        if image_param:
-            operation = client.models.generate_videos(
-                model=model_info['id'],
-                prompt=prompt,
-                image=image_param,
-                config=config
-            )
+        file_name = 'files/' + video.uri.split('/')[-1].split(':')[0].split('?')[0]
+        for _ in range(120):  # 10 minutes max
+            state = client.files.get(name=file_name).state.name
+            if state == 'ACTIVE':
+                break
+            if state == 'FAILED':
+                return {'status': 'error', 'message': 'Video generation failed', 'model': model_info['name']}
+            time.sleep(5)
         else:
-            operation = client.models.generate_videos(
-                model=model_info['id'],
-                prompt=prompt,
-                config=config
-            )
+            return {'status': 'error', 'message': 'Video generation timed out after 10 minutes', 'model': model_info['name']}
 
-        debug_info['operation_started'] = True
-        debug_info['operation_name'] = getattr(operation, 'name', 'unknown')
-
-        # Poll until complete - matching Veo Studio pattern
-        max_polls = 60  # 10 minutes max
-        poll_count = 0
-
-        while not operation.done and poll_count < max_polls:
-            time.sleep(10)  # Wait 10 seconds between polls
-            operation = client.operations.get(operation=operation)
-            poll_count += 1
-
-        debug_info['polls_completed'] = poll_count
-        debug_info['operation_done'] = operation.done
-
-        if not operation.done:
-            return {
-                'status': 'error',
-                'message': 'Video generation timed out after 10 minutes',
-                'model': model_info['name'],
-                'debug': debug_info
-            }
-
-        # Check for error in operation
-        if hasattr(operation, 'error') and operation.error:
-            return {
-                'status': 'error',
-                'message': f'Operation error: {operation.error}',
-                'model': model_info['name'],
-                'debug': debug_info
-            }
-
-        # Extract video from response - inspect the structure
-        debug_info['has_response'] = operation.response is not None
-
-        if operation.response:
-            response = operation.response
-            debug_info['response_type'] = str(type(response))
-            debug_info['response_attrs'] = [attr for attr in dir(response) if not attr.startswith('_')]
-
-            # Try different ways to access the video
-            generated_videos = None
-
-            # Method 1: generated_videos attribute
-            if hasattr(response, 'generated_videos'):
-                generated_videos = response.generated_videos
-                debug_info['access_method'] = 'generated_videos'
-
-            # Method 2: videos attribute
-            elif hasattr(response, 'videos'):
-                generated_videos = response.videos
-                debug_info['access_method'] = 'videos'
-
-            # Method 3: result attribute
-            elif hasattr(response, 'result'):
-                result = response.result
-                if hasattr(result, 'generated_videos'):
-                    generated_videos = result.generated_videos
-                    debug_info['access_method'] = 'result.generated_videos'
-
-            debug_info['generated_videos_found'] = generated_videos is not None
-            debug_info['generated_videos_count'] = len(generated_videos) if generated_videos else 0
-
-            if generated_videos and len(generated_videos) > 0:
-                video_obj = generated_videos[0]
-                debug_info['video_obj_type'] = str(type(video_obj))
-                debug_info['video_obj_attrs'] = [attr for attr in dir(video_obj) if not attr.startswith('_')]
-
-                # Get the video data
-                video_data = None
-                video_uri = None
-
-                # Check for video attribute with uri
-                if hasattr(video_obj, 'video'):
-                    inner_video = video_obj.video
-                    debug_info['inner_video_type'] = str(type(inner_video))
-                    if hasattr(inner_video, 'uri'):
-                        video_uri = inner_video.uri
-                        debug_info['video_uri'] = video_uri[:100] if video_uri else None
-
-                # Check for direct uri
-                elif hasattr(video_obj, 'uri'):
-                    video_uri = video_obj.uri
-                    debug_info['video_uri'] = video_uri[:100] if video_uri else None
-
-                if video_uri:
-                    # Fetch the video from URI
-                    decoded_uri = unquote(video_uri)
-                    # Check if key parameter already exists
-                    if '?' in decoded_uri:
-                        video_fetch_url = f"{decoded_uri}&key={api_key}"
-                    else:
-                        video_fetch_url = f"{decoded_uri}?key={api_key}"
-
-                    debug_info['fetching_video'] = True
-                    video_response = requests.get(video_fetch_url, timeout=120)
-                    debug_info['video_response_status'] = video_response.status_code
-
-                    if video_response.ok:
-                        filename = save_binary_file(video_response.content, 'veo_video', 'mp4')
-                        return {
-                            'status': 'success',
-                            'filename': filename,
-                            'model': model_info['name'],
-                            'model_icon': model_info['icon'],
-                            'duration': duration,
-                            'aspect_ratio': aspect_ratio,
-                            'resolution': resolution,
-                            'debug': debug_info
-                        }
-                    else:
-                        return {
-                            'status': 'error',
-                            'message': f'Failed to download video: {video_response.status_code} - {video_response.text[:200]}',
-                            'model': model_info['name'],
-                            'debug': debug_info
-                        }
-                else:
-                    return {
-                        'status': 'error',
-                        'message': 'Video object found but no URI available',
-                        'model': model_info['name'],
-                        'debug': debug_info
-                    }
-            else:
-                return {
-                    'status': 'error',
-                    'message': 'No videos in response',
-                    'model': model_info['name'],
-                    'debug': debug_info
-                }
-        else:
-            return {
-                'status': 'error',
-                'message': 'No response from operation',
-                'model': model_info['name'],
-                'debug': debug_info
-            }
-
-    except Exception as e:
-        import traceback
+        filename = save_binary_file(client.files.download(file=video.uri), 'gemini_video', 'mp4')
         return {
-            'status': 'error',
-            'message': str(e),
+            'status': 'success',
+            'filename': filename,
             'model': model_info['name'],
-            'traceback': traceback.format_exc(),
-            'debug': debug_info
+            'model_icon': model_info['icon'],
+            'duration': duration,
+            'aspect_ratio': aspect_ratio,
+            'resolution': resolution
         }
+    except Exception as e:
+        return {'status': 'error', 'message': str(e), 'model': model_info['name']}
 
 # =============================================================================
 # AI STUDIO MODE
@@ -468,13 +311,12 @@ def ai_studio_create(prompt, image_url=None, aspect_ratio='1:1', resolution='4K'
 def run(action, **kwargs):
     """
     Gemini Nano Banana AI Studio v5.15.0 - Main entry point.
-    Enhanced debug logging for video generation.
 
     Actions:
     - generate_image: Generate/edit image (prompt required, image_url optional)
     - resize_for_ratio: Resize image to aspect ratio (image_url, aspect_ratio required)
     - ai_studio_create: Full AI Studio experience with grounding & controls
-    - generate_video: Create video with Veo 3.1 (prompt required, paid API key required)
+    - generate_video: Create video with Gemini Omni Flash (prompt required, paid API key required)
     - check_ratio_compatible: Check if ratio works with Gemini
     - get_models: List available models
     - get_valid_ratios: List Gemini-compatible ratios
@@ -545,12 +387,11 @@ def run(action, **kwargs):
             aspect_ratio = kwargs.get('aspect_ratio', '16:9')
             duration = kwargs.get('duration', 8)
             resolution = kwargs.get('resolution', '720p')
-            fast = kwargs.get('fast', False)
 
             if not prompt:
                 return {'status': 'error', 'message': 'prompt is required'}
 
-            return generate_video_sdk(prompt, image_url, aspect_ratio, duration, resolution, fast)
+            return generate_video_sdk(prompt, image_url, aspect_ratio, duration, resolution)
 
         elif action == 'check_ratio_compatible':
             width = kwargs.get('width')
@@ -588,9 +429,9 @@ def run(action, **kwargs):
                     }
                     for key, m in MODELS.items()
                 },
-                'image_models': ['nano_banana', 'nano_banana_pro', 'gemini_flash', 'imagen'],
-                'video_models': ['veo', 'veo_fast'],
-                'fallback_order': ['nano_banana_pro', 'nano_banana', 'gemini_flash', 'imagen']
+                'image_models': ['nano_banana', 'nano_banana_pro', 'gemini_flash'],
+                'video_models': ['omni'],
+                'fallback_order': ['nano_banana_pro', 'nano_banana', 'gemini_flash']
             }
 
         elif action == 'get_valid_ratios':

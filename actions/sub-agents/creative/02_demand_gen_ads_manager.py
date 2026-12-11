@@ -94,6 +94,39 @@ except ImportError:
 
 import uuid
 
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
+
 def get_client(login_customer_id=None):
     credentials = {
         "developer_token": secrets["DEVELOPER_TOKEN"],
@@ -104,13 +137,13 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         credentials["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(credentials, version="v19")
+    return GoogleAdsClient.load_from_dict(credentials)
 
 def generate_demand_gen_preview_html(ad_data, placement="discover"):
     """Generate HTML preview for Demand Gen ads across different placements."""
     headline = ad_data.get('headlines', [''])[0] if ad_data.get('headlines') else 'Headline'
     description = ad_data.get('descriptions', [''])[0] if ad_data.get('descriptions') else 'Description'
-    business_name = ad_data.get('business_name', 'Business')
+    business_name = ad_data.get('business_name') or 'Business'
     final_url = ad_data.get('final_urls', [''])[0] if ad_data.get('final_urls') else '#'
     cta = ad_data.get('call_to_action', 'Learn More')
     image_url = ad_data.get('image_url', '')
@@ -203,11 +236,11 @@ def list_demand_gen_campaigns(client, customer_id, date_range="LAST_30_DAYS"):
             metrics.cost_micros,
             metrics.conversions,
             metrics.conversions_value,
-            metrics.video_views
+            metrics.video_trueview_views
         FROM campaign
         WHERE campaign.advertising_channel_type = 'DEMAND_GEN'
             AND campaign.status != 'REMOVED'
-            AND segments.date DURING {date_range}
+            AND {date_clause(date_range)}
         ORDER BY metrics.cost_micros DESC
     """
 
@@ -228,7 +261,7 @@ def list_demand_gen_campaigns(client, customer_id, date_range="LAST_30_DAYS"):
                 "conversions": round(row.metrics.conversions, 2),
                 "revenue": round(row.metrics.conversions_value, 2),
                 "roas": round(roas, 2),
-                "video_views": row.metrics.video_views if row.metrics.video_views else 0
+                "video_views": row.metrics.video_trueview_views if row.metrics.video_trueview_views else 0
             }
         })
     return campaigns
@@ -237,7 +270,7 @@ def list_demand_gen_ads(client, customer_id, campaign_id=None, ad_group_id=None,
     ga_service = client.get_service("GoogleAdsService")
 
     where_clauses = [
-        f"segments.date DURING {date_range}",
+        date_clause(date_range),
         "campaign.advertising_channel_type = 'DEMAND_GEN'",
         "ad_group_ad.status != 'REMOVED'"
     ]
@@ -255,23 +288,23 @@ def list_demand_gen_ads(client, customer_id, campaign_id=None, ad_group_id=None,
             ad_group_ad.ad.name,
             ad_group_ad.ad.type,
             ad_group_ad.ad.final_urls,
-            ad_group_ad.ad.discovery_multi_asset_ad.headlines,
-            ad_group_ad.ad.discovery_multi_asset_ad.descriptions,
-            ad_group_ad.ad.discovery_multi_asset_ad.marketing_images,
-            ad_group_ad.ad.discovery_multi_asset_ad.square_marketing_images,
-            ad_group_ad.ad.discovery_multi_asset_ad.portrait_marketing_images,
-            ad_group_ad.ad.discovery_multi_asset_ad.logo_images,
-            ad_group_ad.ad.discovery_multi_asset_ad.business_name,
-            ad_group_ad.ad.discovery_multi_asset_ad.call_to_action_text,
-            ad_group_ad.ad.discovery_carousel_ad.headlines,
-            ad_group_ad.ad.discovery_carousel_ad.description,
-            ad_group_ad.ad.discovery_carousel_ad.business_name,
-            ad_group_ad.ad.discovery_carousel_ad.logo_image,
-            ad_group_ad.ad.discovery_carousel_ad.call_to_action_text,
-            ad_group_ad.ad.discovery_video_responsive_ad.headlines,
-            ad_group_ad.ad.discovery_video_responsive_ad.long_headlines,
-            ad_group_ad.ad.discovery_video_responsive_ad.descriptions,
-            ad_group_ad.ad.discovery_video_responsive_ad.business_name,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.headlines,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.descriptions,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.marketing_images,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.square_marketing_images,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.portrait_marketing_images,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.logo_images,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.business_name,
+            ad_group_ad.ad.demand_gen_multi_asset_ad.call_to_action_text,
+            ad_group_ad.ad.demand_gen_carousel_ad.headline,
+            ad_group_ad.ad.demand_gen_carousel_ad.description,
+            ad_group_ad.ad.demand_gen_carousel_ad.business_name,
+            ad_group_ad.ad.demand_gen_carousel_ad.logo_image,
+            ad_group_ad.ad.demand_gen_carousel_ad.call_to_action_text,
+            ad_group_ad.ad.demand_gen_video_responsive_ad.headlines,
+            ad_group_ad.ad.demand_gen_video_responsive_ad.long_headlines,
+            ad_group_ad.ad.demand_gen_video_responsive_ad.descriptions,
+            ad_group_ad.ad.demand_gen_video_responsive_ad.business_name,
             ad_group_ad.status,
             ad_group_ad.policy_summary.approval_status,
             ad_group.id,
@@ -282,12 +315,11 @@ def list_demand_gen_ads(client, customer_id, campaign_id=None, ad_group_id=None,
             metrics.clicks,
             metrics.cost_micros,
             metrics.conversions,
-            metrics.video_views
+            metrics.video_trueview_views
         FROM ad_group_ad
         WHERE {" AND ".join(where_clauses)}
         ORDER BY metrics.impressions DESC
-        LIMIT {page_size}
-        OFFSET {offset}
+        LIMIT {offset + page_size}
     """
 
     count_query = f"""
@@ -304,7 +336,7 @@ def list_demand_gen_ads(client, customer_id, campaign_id=None, ad_group_id=None,
         pass
 
     ads = []
-    for row in ga_service.search(customer_id=customer_id, query=query):
+    for row in list(ga_service.search(customer_id=customer_id, query=query))[offset:]:
         ad = row.ad_group_ad.ad
         ad_type = str(ad.type_.name) if ad.type_ else "UNKNOWN"
 
@@ -313,27 +345,27 @@ def list_demand_gen_ads(client, customer_id, campaign_id=None, ad_group_id=None,
         business_name = ""
         cta = "Learn More"
 
-        if ad.discovery_multi_asset_ad:
-            dma = ad.discovery_multi_asset_ad
+        if ad.demand_gen_multi_asset_ad:
+            dma = ad.demand_gen_multi_asset_ad
             headlines = [h.text for h in dma.headlines] if dma.headlines else []
             descriptions = [d.text for d in dma.descriptions] if dma.descriptions else []
             business_name = dma.business_name if dma.business_name else ""
             cta = dma.call_to_action_text if dma.call_to_action_text else "Learn More"
             marketing_images_count = len(dma.marketing_images) if dma.marketing_images else 0
             logo_count = len(dma.logo_images) if dma.logo_images else 0
-        elif ad.discovery_carousel_ad:
-            dca = ad.discovery_carousel_ad
-            headlines = [h.text for h in dca.headlines] if dca.headlines else []
+        elif ad.demand_gen_carousel_ad:
+            dca = ad.demand_gen_carousel_ad
+            headlines = [dca.headline.text] if dca.headline else []
             descriptions = [dca.description.text] if dca.description else []
             business_name = dca.business_name if dca.business_name else ""
             cta = dca.call_to_action_text if dca.call_to_action_text else "Learn More"
             marketing_images_count = 0
             logo_count = 1 if dca.logo_image else 0
-        elif ad.discovery_video_responsive_ad:
-            dvra = ad.discovery_video_responsive_ad
+        elif ad.demand_gen_video_responsive_ad:
+            dvra = ad.demand_gen_video_responsive_ad
             headlines = [h.text for h in dvra.headlines] if dvra.headlines else []
             descriptions = [d.text for d in dvra.descriptions] if dvra.descriptions else []
-            business_name = dvra.business_name if dvra.business_name else ""
+            business_name = dvra.business_name.text
             cta = "Watch Now"
             marketing_images_count = 0
             logo_count = 0
@@ -363,7 +395,7 @@ def list_demand_gen_ads(client, customer_id, campaign_id=None, ad_group_id=None,
                 "clicks": row.metrics.clicks,
                 "cost": round(row.metrics.cost_micros / 1000000, 2),
                 "conversions": round(row.metrics.conversions, 2),
-                "video_views": row.metrics.video_views if row.metrics.video_views else 0
+                "video_views": row.metrics.video_trueview_views if row.metrics.video_trueview_views else 0
             },
             "placements": ["YouTube", "YouTube Shorts", "Discover", "Gmail"]
         }
@@ -400,6 +432,7 @@ def create_demand_gen_campaign(client, customer_id, campaign_data):
     budget.name = f"DemandGen_Budget_{uuid.uuid4().hex[:8]}"
     budget.amount_micros = int(float(campaign_data.get("daily_budget", 50)) * 1000000)
     budget.delivery_method = client.enums.BudgetDeliveryMethodEnum.STANDARD
+    budget.explicitly_shared = False
 
     budget_response = budget_service.mutate_campaign_budgets(customer_id=customer_id, operations=[budget_op])
     budget_resource = budget_response.results[0].resource_name
@@ -410,6 +443,8 @@ def create_demand_gen_campaign(client, customer_id, campaign_data):
     campaign.campaign_budget = budget_resource
     campaign.advertising_channel_type = client.enums.AdvertisingChannelTypeEnum.DEMAND_GEN
     campaign.status = client.enums.CampaignStatusEnum.PAUSED
+    # Google requires this statement on every new campaign. Change it if the ads are EU political ads.
+    campaign.contains_eu_political_advertising = client.enums.EuPoliticalAdvertisingStatusEnum.DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING
 
     bidding = campaign_data.get("bidding_strategy", "MAXIMIZE_CONVERSIONS")
     if bidding == "MAXIMIZE_CONVERSIONS":

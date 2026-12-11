@@ -7,6 +7,39 @@ except ImportError:
     from google.ads.googleads.client import GoogleAdsClient
     from google.ads.googleads.errors import GoogleAdsException
 
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
+
 def get_client(login_customer_id=None):
     credentials = {
         "developer_token": secrets["DEVELOPER_TOKEN"],
@@ -17,7 +50,7 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         credentials["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(credentials, version="v18")
+    return GoogleAdsClient.load_from_dict(credentials)
 
 def get_sort_field(sort_by):
     sort_map = {
@@ -42,7 +75,7 @@ def view_keywords_paginated(client, customer_id, campaign_id=None, ad_group_id=N
 
     # Build WHERE clauses
     where_clauses = [
-        f"segments.date DURING {date_range}",
+        date_clause(date_range),
         "ad_group_criterion.status != 'REMOVED'",
         "ad_group_criterion.type = 'KEYWORD'"
     ]
@@ -105,8 +138,7 @@ def view_keywords_paginated(client, customer_id, campaign_id=None, ad_group_id=N
         FROM keyword_view
         WHERE {" AND ".join(where_clauses)}
         ORDER BY {sort_field} {order}
-        LIMIT {page_size}
-        OFFSET {offset}
+        LIMIT {offset + page_size}
     """
 
     # Get total count
@@ -126,7 +158,7 @@ def view_keywords_paginated(client, customer_id, campaign_id=None, ad_group_id=N
     keywords = []
     summary_stats = {"total_cost": 0, "total_conversions": 0, "total_clicks": 0, "low_qs_count": 0}
 
-    for row in ga_service.search(customer_id=customer_id, query=query):
+    for row in list(ga_service.search(customer_id=customer_id, query=query))[offset:]:
         crit = row.ad_group_criterion
         qs = crit.quality_info.quality_score if crit.quality_info.quality_score else None
 
@@ -210,7 +242,7 @@ def view_keywords_paginated(client, customer_id, campaign_id=None, ad_group_id=N
 def get_quality_analysis(client, customer_id, campaign_id=None, date_range="LAST_30_DAYS"):
     ga_service = client.get_service("GoogleAdsService")
 
-    where = f"segments.date DURING {date_range} AND ad_group_criterion.status = 'ENABLED'"
+    where = f"{date_clause(date_range)} AND ad_group_criterion.status = 'ENABLED'"
     if campaign_id:
         where += f" AND campaign.id = {campaign_id}"
 

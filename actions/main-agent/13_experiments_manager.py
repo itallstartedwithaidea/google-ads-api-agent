@@ -1,11 +1,44 @@
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 import json
 
 MICROS = 1_000_000
+
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
 
 def get_client():
     return GoogleAdsClient.load_from_dict({
@@ -102,6 +135,7 @@ def create_experiment(client, customer_id, name, base_campaign_id, description="
     experiment = operation.create
     experiment.name = name
     experiment.description = description
+    experiment.suffix = "[experiment]"
     experiment.type_ = client.enums.ExperimentTypeEnum.SEARCH_CUSTOM
     experiment.status = client.enums.ExperimentStatusEnum.SETUP
 
@@ -110,30 +144,38 @@ def create_experiment(client, customer_id, name, base_campaign_id, description="
     if end_date:
         experiment.end_date = end_date
 
-    base_arm = experiment.experiment_arms.add()
-    base_arm.control = True
-    base_arm.name = "Control"
-    base_arm.campaigns.append(f"customers/{customer_id}/campaigns/{base_campaign_id}")
-    base_arm.traffic_split = 100 - traffic_split
-
-    treatment_arm = experiment.experiment_arms.add()
-    treatment_arm.control = False
-    treatment_arm.name = "Treatment"
-    treatment_arm.traffic_split = traffic_split
-
     try:
         response = experiment_service.mutate_experiments(
             customer_id=customer_id,
             operations=[operation]
         )
+        resource_name = response.results[0].resource_name
+
+        # Both arms have to be created in one request. Google then makes a draft campaign for the treatment arm.
+        control = client.get_type("ExperimentArmOperation")
+        control.create.experiment = resource_name
+        control.create.name = "Control"
+        control.create.control = True
+        control.create.traffic_split = 100 - traffic_split
+        control.create.campaigns.append(f"customers/{customer_id}/campaigns/{base_campaign_id}")
+
+        treatment = client.get_type("ExperimentArmOperation")
+        treatment.create.experiment = resource_name
+        treatment.create.name = "Treatment"
+        treatment.create.control = False
+        treatment.create.traffic_split = traffic_split
+
+        client.get_service("ExperimentArmService").mutate_experiment_arms(
+            customer_id=customer_id,
+            operations=[control, treatment]
+        )
         return {
             "status": "success",
             "message": f"Experiment '{name}' created in SETUP status",
-            "resource_name": response.results[0].resource_name,
+            "resource_name": resource_name,
             "next_steps": [
-                "1. Create a campaign draft with your changes",
-                "2. Associate the draft with this experiment",
-                "3. Schedule or start the experiment"
+                "1. Change the treatment arm's draft campaign in Google Ads",
+                "2. Schedule the experiment in Google Ads"
             ]
         }
     except GoogleAdsException as ex:
@@ -143,43 +185,50 @@ def get_experiment_results(client, customer_id, experiment_id, date_range="LAST_
     """Get experiment performance comparison. All costs returned in dollars."""
     ga_service = client.get_service("GoogleAdsService")
 
-    query = f"""
+    arms_query = f"""
         SELECT
-            experiment_arm.resource_name,
             experiment_arm.name,
             experiment_arm.control,
             experiment_arm.traffic_split,
-            metrics.impressions,
-            metrics.clicks,
-            metrics.cost_micros,
-            metrics.conversions,
-            metrics.conversions_value,
-            metrics.ctr,
-            metrics.average_cpc
+            experiment_arm.campaigns
         FROM experiment_arm
         WHERE experiment_arm.experiment = 'customers/{customer_id}/experiments/{experiment_id}'
     """
 
     try:
-        response = ga_service.search(customer_id=customer_id, query=query)
-
         arms = []
-        for row in response:
-            cost_dollars = row.metrics.cost_micros / MICROS if row.metrics.cost_micros else 0
-            avg_cpc_dollars = row.metrics.average_cpc / MICROS if row.metrics.average_cpc else 0
-
-            arms.append({
+        for row in ga_service.search(customer_id=customer_id, query=arms_query):
+            arm = {
                 "name": row.experiment_arm.name,
                 "is_control": row.experiment_arm.control,
                 "traffic_split": row.experiment_arm.traffic_split,
-                "impressions": row.metrics.impressions or 0,
-                "clicks": row.metrics.clicks or 0,
-                "cost": round(cost_dollars, 2),
-                "conversions": round(row.metrics.conversions or 0, 2),
-                "conversions_value": round(row.metrics.conversions_value or 0, 2),
-                "ctr": round((row.metrics.ctr or 0) * 100, 2),
-                "avg_cpc": round(avg_cpc_dollars, 2)
-            })
+                "impressions": 0, "clicks": 0, "cost": 0, "conversions": 0, "conversions_value": 0
+            }
+            # Arms have no metrics of their own; they come from each arm's campaigns.
+            campaign_ids = [c.split("/")[-1] for c in row.experiment_arm.campaigns]
+            if campaign_ids:
+                metrics_query = f"""
+                    SELECT
+                        metrics.impressions,
+                        metrics.clicks,
+                        metrics.cost_micros,
+                        metrics.conversions,
+                        metrics.conversions_value
+                    FROM campaign
+                    WHERE campaign.id IN ({", ".join(campaign_ids)}) AND {date_clause(date_range)}
+                """
+                for campaign_row in ga_service.search(customer_id=customer_id, query=metrics_query):
+                    metrics = campaign_row.metrics
+                    arm["impressions"] += metrics.impressions
+                    arm["clicks"] += metrics.clicks
+                    arm["cost"] += metrics.cost_micros / MICROS
+                    arm["conversions"] += metrics.conversions
+                    arm["conversions_value"] += metrics.conversions_value
+            arm["ctr"] = round(arm["clicks"] / arm["impressions"] * 100, 2) if arm["impressions"] else 0
+            arm["avg_cpc"] = round(arm["cost"] / arm["clicks"], 2) if arm["clicks"] else 0
+            for key in ("cost", "conversions", "conversions_value"):
+                arm[key] = round(arm[key], 2)
+            arms.append(arm)
 
         control = next((a for a in arms if a["is_control"]), None)
         treatment = next((a for a in arms if not a["is_control"]), None)
@@ -190,12 +239,14 @@ def get_experiment_results(client, customer_id, experiment_id, date_range="LAST_
             lift = {
                 "conversion_lift_percent": round(conv_lift, 2),
                 "control_conversions": control["conversions"],
-                "treatment_conversions": treatment["conversions"]
+                "treatment_conversions": treatment["conversions"],
+                "note": "Raw difference. Only a fair comparison when both arms get the same traffic."
             }
 
         return {
             "status": "success",
             "experiment_id": experiment_id,
+            "date_range": date_range,
             "arms": arms,
             "lift_analysis": lift,
             "note": "All cost values are in dollars"
@@ -204,31 +255,18 @@ def get_experiment_results(client, customer_id, experiment_id, date_range="LAST_
         return {"status": "error", "message": str(ex.failure.errors[0].message)}
 
 def end_experiment(client, customer_id, experiment_id, apply_changes=False):
-    """End experiment. If apply_changes=True, promotes winning variant."""
+    """End experiment. If apply_changes=True, copies the treatment's changes to the original campaign."""
     experiment_service = client.get_service("ExperimentService")
-
-    operation = client.get_type("ExperimentOperation")
-    experiment = operation.update
-    experiment.resource_name = f"customers/{customer_id}/experiments/{experiment_id}"
-
-    if apply_changes:
-        experiment.status = client.enums.ExperimentStatusEnum.GRADUATED
-    else:
-        experiment.status = client.enums.ExperimentStatusEnum.REMOVED
-
-    operation.update_mask.paths.append("status")
+    resource_name = f"customers/{customer_id}/experiments/{experiment_id}"
 
     try:
-        response = experiment_service.mutate_experiments(
-            customer_id=customer_id,
-            operations=[operation]
-        )
-        action = "graduated (changes applied)" if apply_changes else "ended (changes discarded)"
-        return {
-            "status": "success",
-            "message": f"Experiment {action}",
-            "resource_name": response.results[0].resource_name
-        }
+        if apply_changes:
+            experiment_service.promote_experiment(resource_name=resource_name)
+            message = "Promotion started. Google applies the changes in the background."
+        else:
+            experiment_service.end_experiment(experiment=resource_name)
+            message = "Experiment ended (changes discarded)"
+        return {"status": "success", "message": message, "resource_name": resource_name}
     except GoogleAdsException as ex:
         return {"status": "error", "message": str(ex.failure.errors[0].message)}
 

@@ -86,10 +86,6 @@ Zie de volledige [CHANGELOG](CHANGELOG.md) voor details.
 ## Snelle start
 
 ```bash
-# Option 1: Install as a package
-pip install google-ads-agent
-
-# Option 2: Clone and install from source
 git clone https://github.com/itallstartedwithaidea/google-ads-api-agent.git
 cd google-ads-api-agent
 pip install -r requirements.txt
@@ -152,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-4-5-20251101",                          │
+│      model="claude-opus-5-5",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -257,7 +253,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-4-5-20251101
+  Model: claude-opus-5-5
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -359,12 +355,12 @@ Dingen die u tijdens de eerste run kunnen doen struikelen:
 
 | Uitgave | Wat gebeurt er | Repareren |
 |-------|------------|-----|
-| **Google-Ads-import mislukt** | Actiebestanden hebben `google-ads>=28.1.0` nodig, die C-afhankelijkheden heeft | Voer eerst `pip install -r requirements.txt` uit — dit is de reden waarom de adapter inline pip-installaties onderdrukt |
+| **Google-Ads-import mislukt** | Actiebestanden hebben `google-ads>=35.2.0` nodig, die C-afhankelijkheden heeft | Voer eerst `pip install -r requirements.txt` uit — dit is de reden waarom de adapter inline pip-installaties onderdrukt |
 | **`geheimen` KeyError** | Een actie probeert toegang te krijgen tot een referentie die u niet hebt ingesteld in `.env` | Controleer welk referentiepatroon de tool gebruikt (A/B/C/D) en controleer of `.env` deze sleutels heeft |
 | **Typefout bij run()** | Claude stuurt een parameter die de functie run() niet accepteert | Het paramfilter zou dit moeten opvangen - als dit niet het geval is, vink dan `python -c "from deployment import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Tarieflimieten** | Basistoegang tot de Google Ads API = 15.000 bewerkingen/dag, 4 vereisten/sec | Gebruik de parameters `cost_min`, `status`, `limit` om resultatensets te verminderen |
 | **Eerste laadtijd is langzaam** | Module laden + pip-onderdrukking voegt ~1-2s toe bij eerste gereedschapsoproep | Daaropvolgende oproepen gebruiken modules in de cache — instant |
-| **Tokenkosten** | claude-opus-4-5 met 28 gereedschapsdefinities = ~4K tokens per aanvraag alleen voor gereedschappen | Voor kostenoptimalisatie schakelt u over naar `claude-sonnet-4-5-20250929` in de constructor |
+| **Tokenkosten** | claude-opus-5-5 met 28 gereedschapsdefinities = ~4K tokens per aanvraag alleen voor gereedschappen | Voor kostenoptimalisatie schakelt u over naar `claude-sonnet-5-5` in de constructor |
 
 ### A-8: Het implementatiepakket — Bestandsreferentie
 
@@ -633,9 +629,9 @@ De actie **Cloudinary Creative Tools** (actie #18 op de hoofdagent) en de subage
 
 SearchAPI.io biedt realtime Google-zoekresultaten, Google Trends-gegevens en Google Ads Transparency Center-toegang voor de Research & Intelligence-subagent.
 
-1. Ga naar **[SearchAPI.io aanmelden](https://www.searchapi.io/signup)**
+1. Ga naar **[SearchAPI.io aanmelden](https://www.searchapi.io/users/sign_up)**
    - Gratis niveau: 100 zoekopdrachten/maand
-2. Ga na het aanmelden naar **[Dashboard → API Key](https://www.searchapi.io/dashboard)**
+2. Ga na het aanmelden naar **[Dashboard → API Key](https://www.searchapi.io/)**
 3. **Kopieer uw API-sleutel** → `SEARCHAPI_API_KEY`
 
 #### Hoe SearchAPI verbinding maakt met de agent
@@ -708,7 +704,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Google Ads API-agent` |
-| Model | `claude-opus-4-5` (Antropisch) |
+| Model | `claude-opus-5-5` (Antropisch) |
 | Toegang | Privé |
 
 2. **Stel de beschrijving in:**
@@ -864,7 +860,7 @@ Elke subagent is een afzonderlijke agent waaraan de hoofdagent taken delegeert. 
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Simba — Rapportage en analyse` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Toegang | CHAT_ONLY |
 | Systeemprompt | `prompts/sub-agents/01_reporting_analysis.md` |
 
@@ -892,7 +888,7 @@ Elke subagent is een afzonderlijke agent waaraan de hoofdagent taken delegeert. 
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Nemo — Onderzoek en inlichtingen` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Toegang | CHAT_ONLY |
 | Systeemprompt | `prompts/sub-agents/02_research_intelligence.md` |
 
@@ -915,7 +911,7 @@ Elke subagent is een afzonderlijke agent waaraan de hoofdagent taken delegeert. 
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Elsa — Optimalisatie` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Toegang | CHAT_ONLY |
 | Systeemprompt | `prompts/sub-agents/03_optimization.md` |
 
@@ -936,7 +932,7 @@ De systeemprompt van deze subagent verwijst naar twee aangepaste acties die moet
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Aladdin — Winkelen en PMax` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Toegang | CHAT_ONLY |
 | Systeemprompt | `prompts/sub-agents/04_shopping_pmax.md` |
 
@@ -954,7 +950,7 @@ De systeemprompt van deze subagent verwijst naar één aangepaste actie die moet
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Moana — Creatief` |
-| Model | `claude-opus-4-5` |
+| Model | `claude-opus-5-5` |
 | Toegang | CHAT_ONLY |
 | Systeemprompt | `prompts/sub-agents/05_creative.md` |
 
@@ -974,7 +970,7 @@ De systeemprompt van deze subagent verwijst naar één aangepaste actie die moet
 | Instelling | Waarde |
 |---------|-------|
 | Naam | `Baymax — Creatief innoveren` |
-| Model | `claude-sonnet-4-5` ⚡ *(lichter model - opzettelijk)* |
+| Model | `claude-sonnet-5-5` ⚡ *(lichter model - opzettelijk)* |
 | Toegang | CHAT_ONLY |
 | Systeemprompt | `prompts/sub-agents/06_creative_innovate.md` |
 
@@ -1029,10 +1025,10 @@ Voer deze tests uit om te controleren of het volledige systeem werkt:
 
 ```
 You: "Install the google-ads package"
-Expected: Agent runs code_interpreter to pip install google-ads>=28.1.0
+Expected: Agent runs code_interpreter to pip install google-ads>=35.2.0
 ```### Test 2: Accountverbinding```
 You: "Test my Google Ads connection"
-Expected: Agent uses Account Access Checker → test_connection
+Expected: Agent uses Account Access Checker → list_accessible
          Shows list of accessible accounts
 ```### Test 3: Rekeningoverzicht```
 You: "Show me an account summary for [YOUR ACCOUNT NAME]"
@@ -1092,7 +1088,7 @@ Acties die geen externe API's aanroepen: Package Installer, Session & State Mana
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1150,7 +1146,7 @@ De functie `resolve_customer_id()` zoekt naar accounts onder uw MCC. Zorg ervoor
 
 ### "google-ads-pakket niet gevonden"
 
-De systeemprompt instrueert de agent om `pip install google-ads>=28.1.0` uit te voeren aan het begin van elk gesprek. Als het mislukt:
+De systeemprompt instrueert de agent om `pip install google-ads>=35.2.0` uit te voeren aan het begin van elk gesprek. Als het mislukt:
 - Zorg ervoor dat `code_interpreter` is ingeschakeld
 - Probeer de installatie handmatig uit te voeren in het eerste bericht
 

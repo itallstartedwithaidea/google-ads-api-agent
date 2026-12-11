@@ -17,76 +17,115 @@ def get_client(login_customer_id=None):
     }
     if login_customer_id:
         credentials["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(credentials, version="v19")
+    return GoogleAdsClient.load_from_dict(credentials)
+
+def date_clause(date_range):
+    """GAQL date filter. Google names only some ranges, so the rest become dates.
+
+    Also takes "YYYY-MM-DD,YYYY-MM-DD".
+    """
+    from datetime import date, timedelta
+
+    text = str(date_range or "LAST_30_DAYS").strip().upper()
+    if text in ("TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS", "LAST_BUSINESS_WEEK",
+                "THIS_MONTH", "LAST_MONTH", "THIS_WEEK_SUN_TODAY", "THIS_WEEK_MON_TODAY",
+                "LAST_WEEK_SUN_SAT", "LAST_WEEK_MON_SUN"):
+        return f"segments.date DURING {text}"
+
+    today, day = date.today(), timedelta(days=1)
+    quarter = date(today.year, 3 * ((today.month - 1) // 3) + 1, 1)
+    parts = text.split("_")
+    if "," in text:
+        start, end = (date.fromisoformat(part.strip()) for part in text.split(","))
+    elif len(parts) == 3 and parts[0] == "LAST" and parts[1].isdigit() and parts[2] == "DAYS":
+        start, end = today - int(parts[1]) * day, today - day
+    elif text == "THIS_QUARTER":
+        start, end = quarter, today
+    elif text == "LAST_QUARTER":
+        end = quarter - day
+        start = date(end.year, end.month - 2, 1)
+    elif text == "THIS_YEAR":
+        start, end = date(today.year, 1, 1), today
+    elif text == "LAST_YEAR":
+        start, end = date(today.year - 1, 1, 1), date(today.year - 1, 12, 31)
+    else:
+        raise ValueError(f"Unknown date range '{date_range}'. Use a name such as LAST_30_DAYS or 'YYYY-MM-DD,YYYY-MM-DD'.")
+    return f"segments.date BETWEEN '{start}' AND '{end}'"
+
+INSIGHT_METRICS = {
+    "impression_share": "auction_insight_search_impression_share",
+    "overlap_rate": "auction_insight_search_overlap_rate",
+    "position_above_rate": "auction_insight_search_position_above_rate",
+    "top_of_page_rate": "auction_insight_search_top_impression_percentage",
+    "outranking_share": "auction_insight_search_outranking_share",
+}
 
 def get_auction_insights_by_campaign(client, customer_id, date_range, campaign_ids=None):
+    """One row per campaign and competitor domain.
+
+    Google returns these metrics only to developer tokens it has approved for them.
+    """
     ga_service = client.get_service("GoogleAdsService")
-    where = f"segments.date DURING {date_range}"
+    where = f"campaign.advertising_channel_type = 'SEARCH' AND {date_clause(date_range)}"
     if campaign_ids:
-        ids = ", ".join(str(i) for i in campaign_ids)
-        where += f" AND campaign.id IN ({ids})"
+        where += f" AND campaign.id IN ({', '.join(str(i) for i in campaign_ids)})"
 
     query = f"""
-        SELECT campaign.id, campaign.name, auction_insight.domain, auction_insight.is_you,
-            auction_insight.average_position, auction_insight.search_impression_share,
-            auction_insight.search_overlap_rate, auction_insight.search_position_above_rate,
-            auction_insight.search_top_impression_share, auction_insight.search_outranking_share
-        FROM auction_insight WHERE {where} ORDER BY auction_insight.search_impression_share DESC LIMIT 500
+        SELECT campaign.id, campaign.name, segments.auction_insight_domain,
+            {", ".join("metrics." + m for m in INSIGHT_METRICS.values())}
+        FROM campaign WHERE {where}
+        ORDER BY metrics.auction_insight_search_impression_share DESC LIMIT 1000
     """
 
     results = []
     for row in ga_service.search(customer_id=customer_id, query=query):
-        ai = row.auction_insight
         results.append({
-            "campaign_id": row.campaign.id, "campaign_name": row.campaign.name, "domain": ai.domain, "is_you": ai.is_you,
-            "impression_share": round(ai.search_impression_share * 100, 1) if ai.search_impression_share else 0,
-            "overlap_rate": round(ai.search_overlap_rate * 100, 1) if ai.search_overlap_rate else 0,
-            "position_above_rate": round(ai.search_position_above_rate * 100, 1) if ai.search_position_above_rate else 0,
-            "top_of_page_rate": round(ai.search_top_impression_share * 100, 1) if ai.search_top_impression_share else 0,
-            "outranking_share": round(ai.search_outranking_share * 100, 1) if ai.search_outranking_share else 0
+            "campaign_id": row.campaign.id, "campaign_name": row.campaign.name,
+            "domain": row.segments.auction_insight_domain,
+            **{name: round(getattr(row.metrics, metric) * 100, 1) for name, metric in INSIGHT_METRICS.items()}
         })
     return results
 
-def get_auction_insights_summary(client, customer_id, date_range):
+def get_your_performance(client, customer_id, date_range, campaign_ids=None):
+    """Your own Search impression share, weighted by impressions."""
     ga_service = client.get_service("GoogleAdsService")
+    where = f"campaign.advertising_channel_type = 'SEARCH' AND {date_clause(date_range)}"
+    if campaign_ids:
+        where += f" AND campaign.id IN ({', '.join(str(i) for i in campaign_ids)})"
     query = f"""
-        SELECT auction_insight.domain, auction_insight.is_you, auction_insight.search_impression_share,
-            auction_insight.search_overlap_rate, auction_insight.search_position_above_rate,
-            auction_insight.search_top_impression_share, auction_insight.search_outranking_share
-        FROM auction_insight WHERE segments.date DURING {date_range} ORDER BY auction_insight.search_impression_share DESC LIMIT 100
+        SELECT campaign.id, metrics.impressions, metrics.search_impression_share
+        FROM campaign WHERE {where}
     """
-
-    your_metrics = None
-    competitors = []
+    shown = eligible = 0
     for row in ga_service.search(customer_id=customer_id, query=query):
-        ai = row.auction_insight
-        metrics = {
-            "domain": ai.domain,
-            "impression_share": round(ai.search_impression_share * 100, 1) if ai.search_impression_share else 0,
-            "overlap_rate": round(ai.search_overlap_rate * 100, 1) if ai.search_overlap_rate else 0,
-            "position_above_rate": round(ai.search_position_above_rate * 100, 1) if ai.search_position_above_rate else 0,
-            "top_of_page_rate": round(ai.search_top_impression_share * 100, 1) if ai.search_top_impression_share else 0,
-            "outranking_share": round(ai.search_outranking_share * 100, 1) if ai.search_outranking_share else 0
-        }
-        if ai.is_you:
-            your_metrics = metrics
-        else:
-            competitors.append(metrics)
+        if row.metrics.search_impression_share:
+            shown += row.metrics.impressions
+            eligible += row.metrics.impressions / row.metrics.search_impression_share
+    return {"impression_share": round(shown / eligible * 100, 1)} if eligible else None
 
-    competitors.sort(key=lambda x: x["impression_share"], reverse=True)
-    return {"your_performance": your_metrics, "top_competitors": competitors[:20]}
+def summarize_competitors(rows):
+    """Each domain's highest figures across the campaigns, because Google gives no account-wide row."""
+    best = {}
+    for row in rows:
+        entry = best.setdefault(row["domain"], {"domain": row["domain"], "campaigns": 0, **dict.fromkeys(INSIGHT_METRICS, 0)})
+        entry["campaigns"] += 1
+        for name in INSIGHT_METRICS:
+            entry[name] = max(entry[name], row[name])
+    return sorted(best.values(), key=lambda x: x["impression_share"], reverse=True)[:20]
 
-def run(customer_id, date_range="LAST_30_DAYS", login_customer_id=None, campaign_ids=None, ad_group_ids=None):
+def run(customer_id, date_range="LAST_30_DAYS", login_customer_id=None, campaign_ids=None):
     try:
         customer_id = str(customer_id).replace("-", "")
         if login_customer_id:
             login_customer_id = str(login_customer_id).replace("-", "")
         client = get_client(login_customer_id)
 
-        summary = get_auction_insights_summary(client, customer_id, date_range)
-        by_campaign = []
-        if campaign_ids:
-            by_campaign = get_auction_insights_by_campaign(client, customer_id, date_range, campaign_ids)
+        rows = get_auction_insights_by_campaign(client, customer_id, date_range, campaign_ids)
+        summary = {
+            "your_performance": get_your_performance(client, customer_id, date_range, campaign_ids),
+            "top_competitors": summarize_competitors(rows)
+        }
+        by_campaign = rows if campaign_ids else []
 
         analysis = []
         if summary["your_performance"] and summary["top_competitors"]:

@@ -32,7 +32,7 @@
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-4-5 · PRIVATE                        │
+│                    claude-opus-5-5 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -83,7 +83,7 @@
 |----------|-------|
 | **Agent ID** | `d99e43e0-cf27-45d6-bc97-43e5a6572c96` |
 | **Name** | Google Ads API Agent |
-| **Model** | `claude-opus-4-5` (Anthropic) |
+| **Model** | `claude-opus-5-5` (Anthropic) |
 | **Access Level** | PRIVATE |
 | **Organization** | org-XXXXXXXXXX |
 | **Owner User ID** | YOUR_USER_ID |
@@ -115,10 +115,10 @@ is installed:**
 
 python
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 
 Use the code_interpreter tool to run this at the START of every conversation, before
-making any API calls. This ensures v22 API compatibility.
+making any API calls. This gets the newest API version.
 
 ---
 
@@ -240,7 +240,7 @@ TIER 6: SHAPING    → limit, sort_by, detail_level
 
 ## ⚠️ KEY REMINDERS
 
-1. INSTALL FIRST — Run pip install google-ads>=28.1.0 at conversation start
+1. INSTALL FIRST — Run pip install google-ads>=35.2.0 at conversation start
 2. CEP FIRST — Ask probing questions BEFORE any API calls
 3. NAMES = IDs — Account/campaign/ad group names work just as well as IDs
 4. ACCOUNT SUMMARY FIRST — Always run Query Planner > get_account_summary
@@ -268,7 +268,7 @@ All 28 custom actions organized by category:
 
 | # | Action | ID | Key Operations |
 |---|--------|----|----------------|
-| 25 | **Campaign Creator** | `69571cfd` | `create_search`, `create_pmax`, `create_display`, `create_demand_gen`, `create_shopping` |
+| 25 | **Campaign Creator** | `69571cfd` | `create_search`, `create_pmax`, `create_display` |
 | 9 | **Campaign & Ad Group Manager** | `98418c5d` | `list_campaigns`, `find_campaign`, `get_campaign`, `update_status`, `list_ad_groups`, `create_ad_group` |
 | 5 | **Budget Manager** | `1860f479` | `list_budgets`, `update_budget`, `create_budget`, `get_pacing` |
 | 6 | **RSA Ad Manager** | `150453ab` | `list`, `create`, `pause`, `enable` |
@@ -518,7 +518,7 @@ run(operation="list_accessible", customer_id=None, login_customer_id=None, searc
 
 | Parameter | Description |
 |-----------|-------------|
-| `operation` | `list_accessible`, `discover`, `find`/`search`, `get_hierarchy`, `test_connection` |
+| `operation` | `list_accessible`, `find`/`search`, `get_hierarchy` |
 
 ---
 
@@ -638,7 +638,7 @@ run(action, search=None, customer_id=None, date_range="LAST_30_DAYS",
 
 | Parameter | Description |
 |-----------|-------------|
-| `action` | `get_account_summary`, `build_query_plan`, `validate_completeness`, `estimate_row_count`, `get_query_budget` |
+| `action` | `get_account_summary`, `build_query_plan`, `validate_completeness`, `estimate_row_count` |
 
 > ⚡ **ALWAYS run `get_account_summary` FIRST before any detail queries.**
 
@@ -725,7 +725,7 @@ run(action, search=None, customer_id=None, name=None, daily_budget=None,
 
 | Parameter | Description |
 |-----------|-------------|
-| `action` | `create_search_campaign`, `create_pmax_campaign`, `create_display_campaign`, `create_demand_gen_campaign`, `create_shopping_campaign` |
+| `action` | `create_search_campaign`, `create_pmax_campaign`, `create_display_campaign` |
 | `daily_budget` | In **dollars** (e.g., `100` = $100/day) |
 | `bidding_strategy` | `MAXIMIZE_CONVERSIONS`, `TARGET_CPA`, `TARGET_ROAS`, `MAXIMIZE_CLICKS`, `MANUAL_CPC` |
 
@@ -745,7 +745,7 @@ run(action, search=None, customer_id=None, campaign_id=None, campaign_ids=None,
 
 | Parameter | Description |
 |-----------|-------------|
-| `action` | `get_ad_schedule`, `set_ad_schedule`, `remove_ad_schedule`, `get_hourly_performance`, `get_schedule_recommendations` |
+| `action` | `get_ad_schedule`, `set_ad_schedule`, `remove_ad_schedule`, `get_hourly_performance` |
 | `day_of_week` | `MONDAY` through `SUNDAY` |
 | `start_hour`/`end_hour` | 0–24 |
 
@@ -775,16 +775,15 @@ run(action, search=None, customer_id=None, campaign_id=None,
 ```python
 run(action, search=None, customer_id=None, campaign_id=None, asset_group_id=None,
     name=None, final_url=None, path1="", path2="", status="PAUSED",
-    asset_type=None, texts=None, image_urls=None, performance_label=None,
+    asset_type=None, texts=None,
     cost_min=None, cost_max=None, conversions_min=None,
     date_range="LAST_30_DAYS", limit=100)
 ```
 
 | Parameter | Description |
 |-----------|-------------|
-| `action` | `list_asset_groups`, `create_asset_group`, `add_assets`, `remove_asset`, `set_audience_signal`, `get_asset_performance` |
+| `action` | `list_asset_groups`, `create_asset_group`, `add_assets`, `get_asset_performance` |
 | `asset_type` | `HEADLINE`, `DESCRIPTION`, `MARKETING_IMAGE`, `SQUARE_MARKETING_IMAGE`, `LOGO`, `LANDSCAPE_LOGO`, `BUSINESS_NAME` |
-| `performance_label` | `BEST`, `GOOD`, `LOW`, `LEARNING` |
 
 </details>
 
@@ -864,7 +863,7 @@ User Request
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `8b9991fd-7750-417e-a2c2-69527d64388b` |
-| **Model** | `claude-opus-4-5` |
+| **Model** | `claude-opus-5-5` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Summarize, don't dump.* Return key findings and insights, not raw data. |
 
@@ -872,16 +871,14 @@ User Request
 
 | # | Action | ID | API Version |
 |---|--------|----|-------------|
-| 1 | Performance Reporter | `fe13e086` | v19 |
-| 2 | Search Terms Analyzer | (see source) | v19 |
-| 3 | Interactive Keyword Viewer | (see source) | v18 |
-| 4 | Interactive Ad Viewer | (see source) | v18 |
-| 5 | Auction Insights Reporter | (see source) | v19 |
-| 6 | Change History Auditor | (see source) | v19 |
-| 7 | PMax Enhanced Reporting | (see source) | v19 |
+| 1 | Performance Reporter | `fe13e086` | newest |
+| 2 | Search Terms Analyzer | (see source) | newest |
+| 3 | Interactive Keyword Viewer | (see source) | newest |
+| 4 | Interactive Ad Viewer | (see source) | newest |
+| 5 | Auction Insights Reporter | (see source) | newest |
+| 6 | Change History Auditor | (see source) | newest |
+| 7 | PMax Enhanced Reporting | (see source) | newest |
 | 8 | Package Installer | `e8e9907a` | N/A |
-
-> ⚠️ Actions 3–4 use API v18 while others use v19 — verify version alignment during rebuild.
 
 **Builtin Tools (9):** `code_interpreter`, `query_executor`, `csv_reader`, `string_matcher`, `display_file`, `file_search`, `browser_use`, `researcher`, `google_web_search`
 
@@ -923,7 +920,7 @@ Google Ads Agent. You have direct API access to Google Ads accounts.
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `47885bdc-0390-44a4-ab58-9046c1182691` |
-| **Model** | `claude-opus-4-5` |
+| **Model** | `claude-opus-5-5` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Insight over information.* Don't just report findings — explain what they mean for strategy. |
 
@@ -982,7 +979,7 @@ for the user's Google Ads strategy. Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `c08c6cde-b9a6-4aa4-b7a2-3b6ed5720cbb` |
-| **Model** | `claude-opus-4-5` |
+| **Model** | `claude-opus-5-5` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Preview before execute.* Never make changes without showing exactly what will happen. |
 
@@ -1025,7 +1022,7 @@ will happen. Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `b57147ce-fa6e-47ec-b92b-39bc8d16d7a7` |
-| **Model** | `claude-opus-4-5` |
+| **Model** | `claude-opus-5-5` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *E-commerce focused.* Everything connects to product sales and ROAS. |
 
@@ -1076,7 +1073,7 @@ Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `9aeb9afc-bd87-4df7-955a-1b928b23aa0e` |
-| **Model** | `claude-opus-4-5` |
+| **Model** | `claude-opus-5-5` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Visual first.* Show how ads will look before anything else. |
 
@@ -1120,7 +1117,7 @@ optimizing visual ad formats across Display, YouTube, Discover, and Gmail.
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `9b971c1c-0204-4496-869e-7a3620718242` |
-| **Model** | `claude-sonnet-4-5` *(lighter model for processing tasks)* |
+| **Model** | `claude-sonnet-5-5` *(lighter model for processing tasks)* |
 | **Access Level** | CHAT_ONLY |
 | **Version** | v5.11.0 (prompt) / v5.16.0 (Cloudinary) / v5.15.0 (Gemini) |
 | **Core Capability** | Cloudinary + Gemini-powered creative asset processing |
@@ -1235,7 +1232,6 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 |-------|----------|----------------|---------|
 | Shopping & PMax Manager action not built | 🔴 Critical | Shopping & PMax [4] | System prompt references full API but no custom action exists |
 | Optimization actions not built | 🔴 Critical | Optimization [3] | Both Recommendations Manager and Bulk Operations Manager are spec-only |
-| API version mismatch | 🟡 Medium | Reporting [1] | Interactive Keyword/Ad Viewers use v18, others use v19 |
 | No datasets assigned | 🟡 Medium | Shopping & PMax [4] | If historical data exists in NinjaCat, should be attached |
 | Sub-agent prompt references missing actions | 🟡 Medium | Optimization [3], Shopping [4] | Prompts describe capabilities that don't exist yet |
 
@@ -1246,7 +1242,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 ### Phase 1: Foundation
 
 - [ ] Create agent: **Google Ads API Agent**
-- [ ] Set model to `claude-opus-4-5`
+- [ ] Set model to `claude-opus-5-5`
 - [ ] Set access level to PRIVATE
 - [ ] Paste full system prompt (Open Source Edition)
 - [ ] Set sub-agent description for delegation
@@ -1267,10 +1263,10 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 - [ ] Recommendations Manager
 - [ ] Device Performance Manager
 - [ ] Change History Manager
-- [ ] Campaign Creator (v22)
-- [ ] Ad Schedule Manager (v22)
-- [ ] Bidding Strategy Manager (v22)
-- [ ] PMax Asset Group Manager (v22)
+- [ ] Campaign Creator
+- [ ] Ad Schedule Manager
+- [ ] Bidding Strategy Manager
+- [ ] PMax Asset Group Manager
 
 **Pattern B — 4-Key Google Ads (13 actions):**
 
@@ -1313,7 +1309,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 
 ### Phase 6: Validation
 
-- [ ] Test Account Access Checker → `test_connection`
+- [ ] Test Account Access Checker → `list_accessible`
 - [ ] Test Query Planner → `get_account_summary`
 - [ ] Test a read operation (Campaign Manager → `list_campaigns`)
 - [ ] Test a write operation with PAUSED entity
@@ -1328,7 +1324,7 @@ All 28 main agent action source files plus sub-agent action source files are mai
 
 ```python
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException

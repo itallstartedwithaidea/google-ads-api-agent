@@ -9,13 +9,13 @@ except ImportError:
     from google.ads.googleads.client import GoogleAdsClient
     from google.ads.googleads.errors import GoogleAdsException
 
-API_VERSION = "v22"
+API_VERSION = "library default"  # newest version the installed google-ads package supports
 
 def get_client(login_customer_id=None):
     config = {"developer_token": secrets["DEVELOPER_TOKEN"], "client_id": secrets["CLIENT_ID"], "client_secret": secrets["CLIENT_SECRET"], "refresh_token": secrets["REFRESH_TOKEN"], "use_proto_plus": True}
     if login_customer_id:
         config["login_customer_id"] = str(login_customer_id).replace("-", "")
-    return GoogleAdsClient.load_from_dict(config, version=API_VERSION)
+    return GoogleAdsClient.load_from_dict(config)
 
 def run(customer_id, action, login_customer_id=None, campaign_id=None, keyword_text=None,
         match_type="BROAD", shared_set_id=None, resource_name=None, level="campaign"):

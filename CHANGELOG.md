@@ -1,5 +1,38 @@
 # Changelog
 
+## v2.2.0 — 2026-12-10 (Works with the current Google Ads API)
+
+Most of the Google Ads tools were built for API versions Google has since removed. Every tool now
+runs against the newest version the installed `google-ads` package supports.
+
+### Fixed
+- **Retired API versions** — 22 tools asked for v18, v19 or v22 and failed at once. They no longer name a version.
+- **Campaign Creator, Ad Schedule Manager, Bidding Strategy Manager** — a stray line stopped all three from loading.
+- **Date ranges** — `LAST_90_DAYS`, `THIS_QUARTER`, `THIS_YEAR` and similar names are not valid in GAQL. The tools turn them into dates, and also take `YYYY-MM-DD,YYYY-MM-DD`.
+- **Paging** — GAQL has no `OFFSET`, so the paged viewers failed on every call.
+- **Tool list** — 11 tools offered Claude actions or parameters the code does not have, or left out ones it needs. All four recommendation actions were affected.
+- **Auction insights, change history, experiments, conversion totals, PMax reports, Demand Gen ads** — rewritten for the current tables and fields.
+- **New campaigns** — use unshared budgets, the new start and end time fields, and the EU political advertising statement Google now requires. The statement defaults to "does not contain"; change it in the code if that is wrong for you.
+- **Bid strategy changes** — name the exact field being changed, as the API requires.
+- **Agent loop** — handles refusals and cut-off replies without breaking the conversation.
+
+### Changed
+- Default model is `claude-opus-5-5`; Creative Innovate uses `claude-sonnet-5-5`.
+- Video generation uses Gemini Omni Flash. Google shut down the Veo preview models on October 22, 2026.
+- Image generation uses the current Nano Banana models.
+- `GOOGLE_AI_API_KEY`, the name in `.env.example`, now works for the Gemini tool.
+- `validate.py` no longer prints parts of your keys.
+- The Google asset performance label (BEST, GOOD, LOW) is gone from the API. PMax reports now give clicks, cost and conversions per asset.
+
+### Added
+- `remove_label` in the Label Manager.
+- 177 tests that run every Google Ads tool against Google's own definitions, offline.
+
+### Known limits
+- Auction insights need a developer token Google has approved for that data.
+- Sub-agents called through `SubAgent.execute_task()` answer from their prompts. Their own action files are not offered to them as tools yet.
+- `create_asset_group` makes an empty group. Google rejects that for campaigns that are not retail.
+
 ## v2.1.0 — 2026-03-05 (Comprehensive Wiki + Capability Documentation)
 
 ### Wiki (15 pages)

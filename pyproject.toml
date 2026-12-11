@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "google-ads-agent"
-version = "2.0.0"
+version = "2.2.0"
 description = "Enterprise-grade AI Google Ads management agent powered by Claude"
 readme = "README.md"
 license = {text = "MIT"}
@@ -22,7 +22,7 @@ classifiers = [
 ]
 dependencies = [
     "anthropic>=0.43.0",
-    "google-ads>=28.1.0",
+    "google-ads>=35.2.0",
     "google-auth>=2.23.0",
     "google-auth-oauthlib>=1.1.0",
     "python-dotenv>=1.0.0",
@@ -32,9 +32,10 @@ dependencies = [
 
 [project.optional-dependencies]
 server = ["fastapi>=0.115.0", "uvicorn[standard]>=0.30.0", "pydantic>=2.0.0"]
-creative = ["cloudinary>=1.40.0"]
+creative = ["cloudinary>=1.40.0", "google-genai>=2.0.0"]
+test = ["pytest>=8.0"]
 cli = ["rich>=13.7.0"]
-all = ["fastapi>=0.115.0", "uvicorn[standard]>=0.30.0", "pydantic>=2.0.0", "cloudinary>=1.40.0", "rich>=13.7.0"]
+all = ["fastapi>=0.115.0", "uvicorn[standard]>=0.30.0", "pydantic>=2.0.0", "cloudinary>=1.40.0", "google-genai>=2.0.0", "rich>=13.7.0"]
 
 [project.scripts]
 gads-agent = "scripts.cli:main"

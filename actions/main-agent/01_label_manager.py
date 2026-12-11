@@ -1,5 +1,5 @@
 import subprocess
-subprocess.check_call(["pip", "install", "google-ads>=28.1.0"])
+subprocess.check_call(["pip", "install", "google-ads>=35.2.0"])
 
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
@@ -155,6 +155,38 @@ def apply_label(client, customer_id, label_id, entity_type, entity_ids):
     except GoogleAdsException as ex:
         return {"status": "error", "message": str(ex.failure.errors[0].message)}
 
+def remove_label(client, customer_id, label_id, entity_type, entity_ids):
+    """Remove a label from entities. AD and KEYWORD ids use the form 'ad_group_id~id'."""
+    kinds = {
+        "CAMPAIGN": ("CampaignLabel", "campaignLabels", "mutate_campaign_labels"),
+        "AD_GROUP": ("AdGroupLabel", "adGroupLabels", "mutate_ad_group_labels"),
+        "AD": ("AdGroupAdLabel", "adGroupAdLabels", "mutate_ad_group_ad_labels"),
+        "KEYWORD": ("AdGroupCriterionLabel", "adGroupCriterionLabels", "mutate_ad_group_criterion_labels"),
+    }
+    kind = entity_type.upper()
+    if kind not in kinds:
+        return {"status": "error", "message": "Invalid entity_type. Use: CAMPAIGN, AD_GROUP, AD, KEYWORD"}
+    name, path, method = kinds[kind]
+
+    operations = []
+    for entity_id in entity_ids:
+        if kind in ("AD", "KEYWORD") and str(entity_id).count("~") != 1:
+            return {"status": "error", "message": f"For {kind}, use the format 'ad_group_id~id'"}
+        operation = client.get_type(f"{name}Operation")
+        operation.remove = f"customers/{customer_id}/{path}/{entity_id}~{label_id}"
+        operations.append(operation)
+
+    try:
+        service = client.get_service(f"{name}Service")
+        response = getattr(service, method)(customer_id=customer_id, operations=operations)
+        return {
+            "status": "success",
+            "message": f"Label removed from {len(entity_ids)} {kind}(s)",
+            "results": [r.resource_name for r in response.results]
+        }
+    except GoogleAdsException as ex:
+        return {"status": "error", "message": str(ex.failure.errors[0].message)}
+
 def list_labeled_entities(client, customer_id, label_id, entity_type="CAMPAIGN", campaign_ids=None, limit=100):
     ga_service = client.get_service("GoogleAdsService")
 
@@ -235,7 +267,9 @@ def run(action, search=None, customer_id=None, label_id=None, name=None, color=N
         return apply_label(client, cid, label_id, entity_type, entity_ids)
 
     elif action == "remove_label":
-        return {"status": "error", "message": "remove_label not yet implemented - use Google Ads UI"}
+        if not label_id or not entity_type or not entity_ids:
+            return {"status": "error", "message": "label_id, entity_type, and entity_ids required"}
+        return remove_label(client, cid, label_id, entity_type, entity_ids)
 
     elif action == "list_labeled_entities":
         if not label_id:
