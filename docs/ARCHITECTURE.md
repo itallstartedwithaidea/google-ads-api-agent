@@ -1,6 +1,6 @@
 # Google Ads API Agent — Full Architecture & Reconstruction Kit
 
-> **Enterprise-grade Google Ads management system** powered by Claude Opus 4.5, with 28 custom API actions, 6 specialized sub-agents, and live read/write access to Google Ads accounts.
+> **Enterprise-grade Google Ads management system** powered by Claude Opus 5.5, with 28 custom API actions, 6 specialized sub-agents, and live read/write access to Google Ads accounts.
 
 ---
 
@@ -1301,7 +1301,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 - [ ] **Elsa** — Optimization — ⚠️ 2 actions need to be built first
 - [ ] **Aladdin** — Shopping & PMax — ⚠️ 1 action needs to be built first
 - [ ] **Moana** — Creative — 2 custom actions, 10 builtin tools
-- [ ] **[Tool]** Baymax — Creative Innovate — Cloudinary + Gemini, runs on Sonnet 4.5
+- [ ] **[Tool]** Baymax — Creative Innovate — Cloudinary + Gemini, runs on Sonnet 5.5
 
 ### Phase 5: User Access
 

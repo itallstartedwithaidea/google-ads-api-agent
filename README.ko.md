@@ -648,7 +648,7 @@ Baymax — Creative Innovate는 AI 기반 이미지 생성 및 비전 분석을 
    - 1A-2단계에서 만든 Google Cloud 프로젝트를 선택하거나 새로 만듭니다.
 5. **API 키 복사** → `GOOGLE_AI_API_KEY`
 
-> 💡 무료 등급은 Gemini 2.0 Flash에 대해 15RPM(분당 요청)을 제공합니다. 생산의 경우 종량제 요금이 매우 저렴합니다.
+> 💡 무료 등급의 요청 한도는 모델마다 다릅니다. 생산의 경우 종량제 요금이 매우 저렴합니다.
 
 #### Gemini가 에이전트에 연결하는 방법
 
@@ -1091,7 +1091,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 4.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

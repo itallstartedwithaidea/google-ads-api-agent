@@ -656,7 +656,7 @@ Baymax — Creative Innovate использует API Gemini от Google для 
    – Выберите проект Google Cloud, созданный на шаге 1A–2 (или создайте новый).
 5. **Скопируйте ключ API** → `GOOGLE_AI_API_KEY`
 
-> 💡 Уровень бесплатного пользования обеспечивает 15 об/мин (запросов в минуту) для Gemini 2.0 Flash. Для производства ставка оплаты по мере использования очень доступна.
+> 💡 На бесплатном уровне лимиты запросов зависят от модели. Для производства ставка оплаты по мере использования очень доступна.
 
 #### Как Gemini подключается к агенту
 
@@ -1103,7 +1103,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 4.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

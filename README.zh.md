@@ -643,7 +643,7 @@ Baymax — Creative Innovate 使用 Google 的 Gemini API 进行人工智能驱�
    - 选择您在步骤 1A-2 中创建的 Google Cloud 项目（或创建一个新项目）
 5. **复制 API 密钥** → `GOOGLE_AI_API_KEY`
 
-> 💡 免费套餐为 Gemini 2.0 Flash 提供 15 RPM（每分钟请求数）。对于生产来说，即用即付的费率非常实惠。
+> 💡 免费套餐的请求限制因模型而异。对于生产来说，即用即付的费率非常实惠。
 
 #### Gemini 如何连接到代理
 
@@ -1088,7 +1088,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 4.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

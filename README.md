@@ -652,7 +652,7 @@ The Baymax — Creative Innovate uses Google's Gemini API for AI-powered image g
    - Select the Google Cloud project you created in Step 1A-2 (or create a new one)
 5. **Copy the API key** → `GOOGLE_AI_API_KEY`
 
-> 💡 The free tier provides 15 RPM (requests per minute) for Gemini 2.0 Flash. For production, the pay-as-you-go rate is very affordable.
+> 💡 The free tier has request limits that depend on the model. For production, the pay-as-you-go rate is very affordable.
 
 #### How Gemini Connects to the Agent
 
@@ -1143,7 +1143,7 @@ Actions that don't call external APIs: Package Installer, Session & State Manage
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 4.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘
