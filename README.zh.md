@@ -1186,7 +1186,7 @@ Google Ads API 具有以下限制：
 
 麻省理工学院许可证。请参阅 [`LICENSE`](LICENSE) 了解全文。
 
-Google Ads API 须遵守 Google 的[服务条款](https://developers.google.com/google-ads/api/docs/terms)。第三方服务（Cloudinary、SearchAPI、Stripe）受其各自条款的约束。
+Google Ads API 须遵守 Google 的[服务条款](https://developers.google.com/google-ads/api/docs/api-policy/terms)。第三方服务（Cloudinary、SearchAPI、Stripe）受其各自条款的约束。
 
 ---
 

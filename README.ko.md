@@ -1189,7 +1189,7 @@ Google Ads API에는 다음과 같은 제한이 있습니다.
 
 MIT 라이센스. 전문은 [`LICENSE`](LICENSE)를 참조하세요.
 
-Google Ads API에는 Google [서비스 약관](https://developers.google.com/google-ads/api/docs/terms)이 적용됩니다. 제3자 서비스(Cloudinary, SearchAPI, Stripe)에는 해당 약관이 적용됩니다.
+Google Ads API에는 Google [서비스 약관](https://developers.google.com/google-ads/api/docs/api-policy/terms)이 적용됩니다. 제3자 서비스(Cloudinary, SearchAPI, Stripe)에는 해당 약관이 적용됩니다.
 
 ---
 

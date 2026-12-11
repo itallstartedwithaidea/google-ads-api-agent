@@ -1244,7 +1244,7 @@ Key security features in v2.0:
 
 MIT License. See [`LICENSE`](LICENSE) for full text.
 
-The Google Ads API is subject to Google's [Terms of Service](https://developers.google.com/google-ads/api/docs/terms). Third-party services (Cloudinary, SearchAPI, Stripe) are subject to their respective terms.
+The Google Ads API is subject to Google's [Terms of Service](https://developers.google.com/google-ads/api/docs/api-policy/terms). Third-party services (Cloudinary, SearchAPI, Stripe) are subject to their respective terms.
 
 ---
 

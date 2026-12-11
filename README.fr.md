@@ -1201,7 +1201,7 @@ Voir [`SECURITY.md`](SECURITY.md) pour :
 
 Licence MIT. Voir [`LICENSE`](LICENSE) pour le texte intégral.
 
-L'API Google Ads est soumise aux [Conditions d'utilisation] de Google(https://developers.google.com/google-ads/api/docs/terms). Les services tiers (Cloudinary, SearchAPI, Stripe) sont soumis à leurs conditions respectives.
+L'API Google Ads est soumise aux [Conditions d'utilisation] de Google(https://developers.google.com/google-ads/api/docs/api-policy/terms). Les services tiers (Cloudinary, SearchAPI, Stripe) sont soumis à leurs conditions respectives.
 
 ---
 

@@ -1201,7 +1201,7 @@ API Google Рекламы имеет следующие ограничения:
 
 Лицензия МТИ. Полный текст см. в [`LICENSE`](LICENSE).
 
-API Google Рекламы регулируется [Условиями обслуживания] Google(https://developers.google.com/google-ads/api/docs/terms). Сторонние сервисы (Cloudinary, SearchAPI, Stripe) регулируются соответствующими условиями.
+API Google Рекламы регулируется [Условиями обслуживания] Google(https://developers.google.com/google-ads/api/docs/api-policy/terms). Сторонние сервисы (Cloudinary, SearchAPI, Stripe) регулируются соответствующими условиями.
 
 ---
 
