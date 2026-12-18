@@ -2,6 +2,8 @@
 
 > Reference documentation for the production deployment at [googleadsagent.ai](https://googleadsagent.ai).
 > This describes the Cloudflare-based system. Contributors can use this as a blueprint.
+>
+> **Scope of this document.** This is a written description shared for learning. It is not the source code of the hosted Buddy application. That source code is proprietary and confidential, is not published in this repository or anywhere else, and is not covered by this repository's MIT License. Buddy's orchestration mechanism is patent-pending, and nothing here grants a patent license. See the [copyright notice](https://ahmeego.com/legal/copyright/).
 
 ---
 

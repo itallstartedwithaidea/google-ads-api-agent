@@ -10,6 +10,8 @@ An enterprise-grade, AI-powered Google Ads management system with **28 custom to
 
 The production version runs at **[googleadsagent.ai](https://googleadsagent.ai)** (Buddy) on Cloudflare's edge — with semantic memory, encrypted key storage, automated monitoring, and a credit-based billing system. This repo is the open-source Python agent that powers the same capabilities.
 
+> **What is and is not in this repo.** This repository is a separate, open-source Python program. Its MIT License covers the code in this repository only. The source code of the hosted Buddy application is proprietary and confidential, is not published here or anywhere else, and is not licensed under MIT. Buddy's orchestration mechanism is patent-pending. The architecture notes in [`docs/BUDDY_ARCHITECTURE.md`](docs/BUDDY_ARCHITECTURE.md) describe how the hosted system is put together so you can learn from it; they are not its source code and grant no rights in it. See the [copyright notice](https://ahmeego.com/legal/copyright/).
+
 ---
 
 ## What's New in v2.0
