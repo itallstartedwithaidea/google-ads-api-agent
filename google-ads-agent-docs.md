@@ -1,6 +1,6 @@
 # Google Ads Agent — Full Architecture & Reconstruction Kit
 
-> **Enterprise-grade Google Ads management system** powered by Claude Opus 5.5, with 28 custom API actions, 6 specialized sub-agents, and live read/write access to Google Ads accounts.
+> **Enterprise-grade Google Ads management system** powered by Claude Opus 5.6, with 28 custom API actions, 6 specialized sub-agents, and live read/write access to Google Ads accounts.
 
 ---
 
@@ -32,7 +32,7 @@
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -83,7 +83,7 @@
 |----------|-------|
 | **Agent ID** | `dc78f37b-99ce-4c7a-b912-704b1aa78156` |
 | **Name** | Google Ads Agent [beta/live-write/read] |
-| **Model** | `claude-opus-5-5` (Anthropic) |
+| **Model** | `claude-opus-5-6` (Anthropic) |
 | **Access Level** | PRIVATE |
 | **Organization** | org-10004586 |
 | **Owner User ID** | 10481239 |
@@ -863,7 +863,7 @@ User Request
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `de724cf6-1bf3-4c88-8723-8f3583821824` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Summarize, don't dump.* Return key findings and insights, not raw data. |
 
@@ -920,7 +920,7 @@ Google Ads Agent. You have direct API access to Google Ads accounts.
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `77c5378f-e325-4de0-8504-29bbf44ffd0d` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Insight over information.* Don't just report findings — explain what they mean for strategy. |
 
@@ -979,7 +979,7 @@ for the user's Google Ads strategy. Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `9f3a2bb4-67a5-4818-9e4c-d53dd694f3ae` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Preview before execute.* Never make changes without showing exactly what will happen. |
 
@@ -1022,7 +1022,7 @@ will happen. Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `474e12e3-af1d-4b36-8851-6ee1bca996aa` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *E-commerce focused.* Everything connects to product sales and ROAS. |
 
@@ -1073,7 +1073,7 @@ Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `a1000ff9-63c7-4a99-a6fd-45c25cf361ef` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Visual first.* Show how ads will look before anything else. |
 
@@ -1117,7 +1117,7 @@ optimizing visual ad formats across Display, YouTube, Discover, and Gmail.
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `08be59bb-819d-48fd-b2f7-851d002ae201` |
-| **Model** | `claude-sonnet-5-5` *(lighter model for processing tasks)* |
+| **Model** | `claude-sonnet-5-6` *(lighter model for processing tasks)* |
 | **Access Level** | CHAT_ONLY |
 | **Version** | v5.11.0 (prompt) / v5.16.0 (Cloudinary) / v5.15.0 (Gemini) |
 | **Core Capability** | Cloudinary + Gemini-powered creative asset processing |
@@ -1242,7 +1242,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 ### Phase 1: Foundation
 
 - [ ] Create agent: **Google Ads Agent [beta/live-write/read]**
-- [ ] Set model to `claude-opus-5-5`
+- [ ] Set model to `claude-opus-5-6`
 - [ ] Set access level to PRIVATE
 - [ ] Paste full system prompt (Enterprise Edition v10.0)
 - [ ] Set sub-agent description for delegation
@@ -1301,7 +1301,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 - [ ] **[3 of 5]** Optimization — ⚠️ 2 actions need to be built first
 - [ ] **[4 of 5]** Shopping & PMax — ⚠️ 1 action needs to be built first
 - [ ] **[5 of 5]** Creative — 2 custom actions, 10 builtin tools
-- [ ] **[Tool]** Creative Innovate Tool — Cloudinary + Gemini, runs on Sonnet 5.5
+- [ ] **[Tool]** Creative Innovate Tool — Cloudinary + Gemini, runs on Sonnet 5.6
 
 ### Phase 5: User Access
 

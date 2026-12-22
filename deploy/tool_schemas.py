@@ -6,7 +6,7 @@ Usage:
     from deploy.tool_schemas import MAIN_AGENT_TOOLS, get_sub_agent_tools
     
     response = client.messages.create(
-        model="claude-opus-5-5",
+        model="claude-opus-5-6",
         tools=MAIN_AGENT_TOOLS,
         ...
     )

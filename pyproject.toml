@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "google-ads-agent"
-version = "2.2.0"
+version = "2.2.1"
 description = "Enterprise-grade AI Google Ads management agent powered by Claude"
 readme = "README.md"
 license = {text = "MIT"}

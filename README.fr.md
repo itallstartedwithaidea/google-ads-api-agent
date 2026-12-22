@@ -148,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-5-5",                                   │
+│      model="claude-opus-5-6",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -253,7 +253,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-5-5
+  Model: claude-opus-5-6
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -360,7 +360,7 @@ Choses qui pourraient vous faire trébucher dès la première course :
 | **TypeError à l'exécution()** | Claude envoie un paramètre que la fonction run() n'accepte pas | Le filtre de paramètres devrait détecter cela — si ce n'est pas le cas, cochez `python -c "from déployer import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Limites de taux** | Accès de base à l'API Google Ads = 15 000 opérations/jour, 4 requêtes/s | Utilisez les paramètres `cost_min`, `status`, `limit` pour réduire les jeux de résultats |
 | **Le premier chargement est lent** | Le chargement du module + la suppression des pips ajoutent environ 1 à 2 secondes au premier appel d'outil | Les appels suivants utilisent des modules mis en cache — instantané |
-| **Coûts des jetons** | claude-opus-5-5 avec 28 définitions d'outils = ~ 4 000 jetons par requête uniquement pour les outils | Pour optimiser les coûts, passez à `claude-sonnet-5-5` dans le constructeur |
+| **Coûts des jetons** | claude-opus-5-6 avec 28 définitions d'outils = ~ 4 000 jetons par requête uniquement pour les outils | Pour optimiser les coûts, passez à `claude-sonnet-5-6` dans le constructeur |
 
 ### A-8 : Le package de déploiement – Référence du fichier
 
@@ -704,7 +704,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Agent API Google Ads` |
-| Modèle | `claude-opus-5-5` (Anthropique) |
+| Modèle | `claude-opus-5-6` (Anthropique) |
 | Accès | Privé |
 
 2. **Définissez la description :**
@@ -860,7 +860,7 @@ Chaque sous-agent est un agent distinct auquel l'agent principal délègue des t
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Simba — Rapports et analyses` |
-| Modèle | `claude-opus-5-5` |
+| Modèle | `claude-opus-5-6` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/01_reporting_analysis.md` |
 
@@ -888,7 +888,7 @@ Chaque sous-agent est un agent distinct auquel l'agent principal délègue des t
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Nemo — Recherche et renseignement` |
-| Modèle | `claude-opus-5-5` |
+| Modèle | `claude-opus-5-6` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/02_research_intelligence.md` |
 
@@ -911,7 +911,7 @@ Chaque sous-agent est un agent distinct auquel l'agent principal délègue des t
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Elsa — Optimisation` |
-| Modèle | `claude-opus-5-5` |
+| Modèle | `claude-opus-5-6` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/03_optimization.md` |
 
@@ -932,7 +932,7 @@ L'invite système de ce sous-agent fait référence à deux actions personnalis�
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Aladdin — Shopping et PMax` |
-| Modèle | `claude-opus-5-5` |
+| Modèle | `claude-opus-5-6` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/04_shopping_pmax.md` |
 
@@ -950,7 +950,7 @@ L'invite système de ce sous-agent fait référence à une action personnalisée
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Moana — Créatif` |
-| Modèle | `claude-opus-5-5` |
+| Modèle | `claude-opus-5-6` |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/05_creative.md` |
 
@@ -970,7 +970,7 @@ L'invite système de ce sous-agent fait référence à une action personnalisée
 | Paramètre | Valeur |
 |---------|-------|
 | Nom | `Baymax — Innovation créative` |
-| Modèle | `claude-sonnet-5-5` ⚡ *(modèle plus léger — intentionnel)* |
+| Modèle | `claude-sonnet-5-6` ⚡ *(modèle plus léger — intentionnel)* |
 | Accès | CHAT_ONLY |
 | Invite système | `invites/sous-agents/06_creative_innovate.md` |
 
@@ -1088,7 +1088,7 @@ Actions qui n'appellent pas d'API externes : Package Installer, Session & State
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1103,7 +1103,7 @@ Actions qui n'appellent pas d'API externes : Package Installer, Session & State
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.6)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

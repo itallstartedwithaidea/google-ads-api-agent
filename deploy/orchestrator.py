@@ -49,7 +49,7 @@ class GoogleAdsAgent:
     - Conversation history management
     """
 
-    DEFAULT_MODEL = "claude-opus-5-5"
+    DEFAULT_MODEL = "claude-opus-5-6"
     MAX_TOKENS = 16000  # covers thinking as well as the reply
     MAX_TOOL_ROUNDS = 25  # Safety limit on tool use loops
 
@@ -66,7 +66,7 @@ class GoogleAdsAgent:
         
         Args:
             api_key: Anthropic API key (or set ANTHROPIC_API_KEY env var)
-            model: Claude model to use (default: claude-opus-5-5)
+            model: Claude model to use (default: claude-opus-5-6)
             repo_root: Path to the repo root (for loading action files)
             credentials: Dict of Google Ads/Cloudinary/etc credentials
             system_prompt_path: Path to system prompt file
@@ -211,7 +211,7 @@ class SubAgent:
         self,
         name: str,
         agent_id: str,
-        model: str = "claude-opus-5-5",
+        model: str = "claude-opus-5-6",
         system_prompt_path: str = None,
         tools: List[Dict] = None,
         api_key: str = None,
@@ -310,7 +310,7 @@ def create_agent_system(api_key: str = None, repo_root: str = None) -> GoogleAds
         {
             "name": "Baymax — Creative Innovate",
             "agent_id": "9b971c1c-0204-4496-869e-7a3620718242",
-            "model": "claude-sonnet-5-5",
+            "model": "claude-sonnet-5-6",
             "prompt_file": "prompts/sub-agents/06_creative_innovate.md",
         },
     ]
@@ -321,7 +321,7 @@ def create_agent_system(api_key: str = None, repo_root: str = None) -> GoogleAds
         sub = SubAgent(
             name=config["name"],
             agent_id=config["agent_id"],
-            model=config.get("model", "claude-opus-5-5"),
+            model=config.get("model", "claude-opus-5-6"),
             system_prompt_path=prompt_path,
             api_key=api_key,
             repo_root=str(root),

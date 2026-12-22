@@ -143,7 +143,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-5-5",                                   │
+│      model="claude-opus-5-6",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -244,7 +244,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-5-5
+  Model: claude-opus-5-6
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -347,7 +347,7 @@ docker compose run validate
 | **运行时出现类型错误** | Claude 发送了 run() 函数不接受的参数 |参数过滤器应该捕获这个 - 如果没有，请检查 `python -c "from deploy import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **速率限制** | Google Ads API 基本访问 = 15K 操作/天，4 请求/秒 |使用 `cost_min`、`status`、`limit` 参数来减少结果集 |
 | **第一次加载很慢** |模块加载 + pip 抑制在第一次工具调用时增加了约 1-2 秒 |后续调用使用缓存模块 - 即时 |
-| **代币成本** | claude-opus-5-5 具有 28 个工具定义 = 每个工具请求约 4K 个令牌 |为了成本优化，请在构造函数中切换到“claude-sonnet-5-5” |
+| **代币成本** | claude-opus-5-6 具有 28 个工具定义 = 每个工具请求约 4K 个令牌 |为了成本优化，请在构造函数中切换到“claude-sonnet-5-6” |
 
 ### A-8：部署包 — 文件参考
 
@@ -691,7 +691,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 |设置|价值|
 |--------|--------|
 |名称 | `Google Ads API 代理` |
-|型号| `claude-opus-5-5`（人类）|
+|型号| `claude-opus-5-6`（人类）|
 |访问 |私人|
 
 2. **设置描述：**```
@@ -845,7 +845,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | “Simba — 报告与分析” |
-|型号| `克劳德-opus-4-5` |
+|型号| `claude-opus-5-6` |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/01_reporting_analysis.md` |
 
@@ -873,7 +873,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | “尼莫——研究与情报” |
-|型号| `克劳德-opus-4-5` |
+|型号| `claude-opus-5-6` |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/02_research_intelligence.md` |
 
@@ -896,7 +896,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | 《艾尔莎 — 优化》 |
-|型号| `克劳德-opus-4-5` |
+|型号| `claude-opus-5-6` |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/03_optimization.md` |
 
@@ -917,7 +917,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | “阿拉丁 — 购物和 PMax” |
-|型号| `克劳德-opus-4-5` |
+|型号| `claude-opus-5-6` |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/04_shopping_pmax.md` |
 
@@ -935,7 +935,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | “莫阿娜——创意”|
-|型号| `克劳德-opus-4-5` |
+|型号| `claude-opus-5-6` |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/05_creative.md` |
 
@@ -955,7 +955,7 @@ checkpoints, and creative assets via Cloudinary.
 |设置|价值|
 |--------|--------|
 |名称 | 《大白——创意创新》|
-|型号| `claude-sonnet-5-5` ⚡ *（更轻的型号 - 有意）* |
+|型号| `claude-sonnet-5-6` ⚡ *（更轻的型号 - 有意）* |
 |访问 |仅聊天 |
 |系统提示| `提示/子代理/06_creative_innovate.md` |
 
@@ -1073,7 +1073,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1088,7 +1088,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.6)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

@@ -6,7 +6,7 @@ long_description = Path("README.md").read_text(encoding="utf-8")
 
 setup(
     name="google-ads-agent",
-    version="2.2.0",
+    version="2.2.1",
     author="It All Started With AI Idea",
     author_email="john@itallstartedwithaidea.com",
     description="Enterprise-grade AI Google Ads management agent powered by Claude",

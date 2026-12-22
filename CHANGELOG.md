@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.1 — 2026-12-21 (Claude 5.6)
+
+### Changed
+- Default model is `claude-opus-5-6`; Creative Innovate and the key check in `validate.py` use `claude-sonnet-5-6`. Prices per token are the same as 5.5.
+- Claude Opus 5.6 needs 30-day data retention on your Anthropic account. If yours has zero data retention, use `claude-opus-5-5`.
+
 ## v2.2.0 — 2026-12-10 (Works with the current Google Ads API)
 
 Most of the Google Ads tools were built for API versions Google has since removed. Every tool now

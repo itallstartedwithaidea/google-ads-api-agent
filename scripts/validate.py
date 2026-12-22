@@ -140,7 +140,7 @@ def main():
                 import anthropic
                 client = anthropic.Anthropic(api_key=api_key)
                 response = client.messages.create(
-                    model="claude-sonnet-5-5",
+                    model="claude-sonnet-5-6",
                     max_tokens=1000,
                     messages=[{"role": "user", "content": "Reply with exactly: AGENT_READY"}]
                 )
@@ -164,7 +164,7 @@ def main():
                     }
                 }]
                 response = client.messages.create(
-                    model="claude-sonnet-5-5",
+                    model="claude-sonnet-5-6",
                     max_tokens=1000,
                     tools=test_tool,
                     messages=[{"role": "user", "content": "Use the test_echo tool to echo 'hello'."}]

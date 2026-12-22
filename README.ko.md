@@ -148,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-5-5",                                   │
+│      model="claude-opus-5-6",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -249,7 +249,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-5-5
+  Model: claude-opus-5-6
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -354,7 +354,7 @@ docker compose run validate
 | **실행 시 TypeError()** | Claude가 run() 함수가 허용하지 않는 매개변수를 보냅니다. | param 필터는 이를 포착해야 합니다. 그렇지 않은 경우 `python -c "from 배포 import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"`를 확인하세요 |
 | **비율 제한** | Google Ads API 기본 액세스 = 일일 15,000개 작업, 초당 요청 4개 | `cost_min`, `status`, `limit` 매개변수를 사용하여 결과 세트 줄이기 |
 | **첫 번째 로드가 느림** | 모듈 로딩 + pip 억제로 인해 첫 번째 도구 호출 시 ~1-2초 추가 | 후속 호출은 캐시된 모듈을 사용합니다 — 즉시 |
-| **토큰 비용** | 28개의 도구 정의가 있는 claude-opus-5-5 = 도구에 대한 요청당 최대 4K 토큰 | 비용 최적화를 위해 생성자에서 `claude-sonnet-5-5`로 전환 |
+| **토큰 비용** | 28개의 도구 정의가 있는 claude-opus-5-6 = 도구에 대한 요청당 최대 4K 토큰 | 비용 최적화를 위해 생성자에서 `claude-sonnet-5-6`로 전환 |
 
 ### A-8: 배포 패키지 - 파일 참조
 
@@ -694,7 +694,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | 설정 | 가치 |
 |---------|---------|
 | 이름 | `Google Ads API 에이전트` |
-| 모델 | `claude-opus-5-5` (인류학) |
+| 모델 | `claude-opus-5-6` (인류학) |
 | 액세스 | 비공개 |
 
 2. **설명 설정:**
@@ -958,7 +958,7 @@ checkpoints, and creative assets via Cloudinary.
 | 설정 | 가치 |
 |---------|---------|
 | 이름 | 'Baymax — Creative Innovate' |
-| 모델 | `claude-sonnet-5-5` ⚡ *(더 가벼운 모델 — 의도적)* |
+| 모델 | `claude-sonnet-5-6` ⚡ *(더 가벼운 모델 — 의도적)* |
 | 액세스 | 채팅 전용 |
 | 시스템 프롬프트 | `프롬프트/하위 에이전트/06_creative_innovate.md` |
 
@@ -1076,7 +1076,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1091,7 +1091,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.6)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

@@ -148,7 +148,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-5-5",                                   │
+│      model="claude-opus-5-6",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -253,7 +253,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-5-5
+  Model: claude-opus-5-6
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -360,7 +360,7 @@ docker compose run validate
 | **Ошибка типа при запуске()** | Клод отправляет параметр, который функция run() не принимает | Фильтр параметров должен это уловить — если это не так, проверьте `python -c "из развертывания import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Ограничения ставок** | Базовый доступ к Google Ads API = 15 тыс. операций в день, 4 запроса в секунду | Используйте параметры Cost_min, Status, Limit для сокращения наборов результатов |
 | **Первая загрузка медленная** | Загрузка модуля + подавление пипов добавляет ~1-2 секунды при первом вызове инструмента | Последующие вызовы используют кэшированные модули — мгновенно |
-| **Стоимость токенов** | claude-opus-5-5 с 28 определениями инструментов = ~4 000 токенов на запрос только для инструментов | Для оптимизации затрат переключитесь на claude-sonnet-5-5 в конструкторе |
+| **Стоимость токенов** | claude-opus-5-6 с 28 определениями инструментов = ~4 000 токенов на запрос только для инструментов | Для оптимизации затрат переключитесь на claude-sonnet-5-6 в конструкторе |
 
 ### A-8: Пакет развертывания — ссылка на файл
 
@@ -704,7 +704,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Настройка | Значение |
 |---------|-------|
 | Имя | `Агент API Google Рекламы` |
-| Модель | `claude-opus-5-5` (Антропный) |
+| Модель | `claude-opus-5-6` (Антропный) |
 | Доступ | Частное |
 
 2. **Установите описание:**
@@ -970,7 +970,7 @@ checkpoints, and creative assets via Cloudinary.
 | Настройка | Значение |
 |---------|-------|
 | Имя | `Бэймакс — Креативные инновации` |
-| Модель | `claude-sonnet-5-5` ⚡ *(более легкая модель — намеренно)* |
+| Модель | `claude-sonnet-5-6` ⚡ *(более легкая модель — намеренно)* |
 | Доступ | ТОЛЬКО ЧАТ |
 | Системная подсказка | `подсказки/субагенты/06_creative_innovate.md` |
 
@@ -1088,7 +1088,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1103,7 +1103,7 @@ CLOUDINARY_API_SECRET  → From Cloudinary Dashboard (click Reveal)
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.6)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

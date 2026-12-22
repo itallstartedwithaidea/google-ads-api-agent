@@ -120,7 +120,7 @@ YOU: "Show me campaigns for Acme Corp"
 │  orchestrator.py — sends to Anthropic Messages API:             │
 │                                                                 │
 │  client.messages.create(                                        │
-│      model="claude-opus-5-5",                                   │
+│      model="claude-opus-5-6",                                   │
 │      system=<your system prompt from prompts/>,                 │
 │      tools=<28 tool JSON schemas from tool_schemas.py>,         │
 │      messages=[{"role": "user", "content": "Show me..."}]       │
@@ -224,7 +224,7 @@ python scripts/cli.py
 │    Type 'quit' to exit, 'reset' to      │
 │    clear conversation history            │
 └─────────────────────────────────────────┘
-  Model: claude-opus-5-5
+  Model: claude-opus-5-6
   Tools: 28 loaded
 
 You: Show me an account summary for Acme Corp
@@ -341,7 +341,7 @@ Things that might trip you up on first run:
 | **TypeError on run()** | Claude sends a param the run() function doesn't accept | The param filter should catch this — if it doesn't, check `python -c "from deploy import ToolExecutor; print(ToolExecutor().get_run_signature('tool_name'))"` |
 | **Rate limits** | Google Ads API Basic Access = 15K ops/day, 4 req/sec | Use `cost_min`, `status`, `limit` params to reduce result sets |
 | **First load is slow** | Module loading + pip suppression adds ~1-2s on first tool call | Subsequent calls use cached modules — instant |
-| **Token costs** | claude-opus-5-5 with 28 tool definitions = ~4K tokens per request just for tools | For cost optimization, switch to `claude-sonnet-5-5` in the constructor |
+| **Token costs** | claude-opus-5-6 with 28 tool definitions = ~4K tokens per request just for tools | For cost optimization, switch to `claude-sonnet-5-6` in the constructor |
 
 ### A-8: The Deploy Package — File Reference
 
@@ -704,7 +704,7 @@ GOOGLE_AI_API_KEY=AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz
 | Setting | Value |
 |---------|-------|
 | Name | `Google Ads API Agent` |
-| Model | `claude-opus-5-5` (Anthropic) |
+| Model | `claude-opus-5-6` (Anthropic) |
 | Access | Private |
 
 2. **Set the Description:**
@@ -864,7 +864,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 | Setting | Value |
 |---------|-------|
 | Name | `Simba — Reporting & Analysis` |
-| Model | `claude-opus-5-5` |
+| Model | `claude-opus-5-6` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/01_reporting_analysis.md` |
 
@@ -892,7 +892,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 | Setting | Value |
 |---------|-------|
 | Name | `Nemo — Research & Intelligence` |
-| Model | `claude-opus-5-5` |
+| Model | `claude-opus-5-6` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/02_research_intelligence.md` |
 
@@ -915,7 +915,7 @@ Each sub-agent is a separate agent that the main agent delegates tasks to. They 
 | Setting | Value |
 |---------|-------|
 | Name | `Elsa — Optimization` |
-| Model | `claude-opus-5-5` |
+| Model | `claude-opus-5-6` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/03_optimization.md` |
 
@@ -936,7 +936,7 @@ This sub-agent's system prompt references two custom actions that need to be bui
 | Setting | Value |
 |---------|-------|
 | Name | `Aladdin — Shopping & PMax` |
-| Model | `claude-opus-5-5` |
+| Model | `claude-opus-5-6` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/04_shopping_pmax.md` |
 
@@ -956,7 +956,7 @@ This sub-agent's system prompt references one custom action that needs to be bui
 | Setting | Value |
 |---------|-------|
 | Name | `Moana — Creative` |
-| Model | `claude-opus-5-5` |
+| Model | `claude-opus-5-6` |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/05_creative.md` |
 
@@ -976,7 +976,7 @@ This sub-agent's system prompt references one custom action that needs to be bui
 | Setting | Value |
 |---------|-------|
 | Name | `Baymax — Creative Innovate` |
-| Model | `claude-sonnet-5-5` ⚡ *(lighter model — intentional)* |
+| Model | `claude-sonnet-5-6` ⚡ *(lighter model — intentional)* |
 | Access | CHAT_ONLY |
 | System Prompt | `prompts/sub-agents/06_creative_innovate.md` |
 
@@ -1130,7 +1130,7 @@ Actions that don't call external APIs: Package Installer, Session & State Manage
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -1145,7 +1145,7 @@ Actions that don't call external APIs: Package Installer, Session & State Manage
      │Report- │ │Rese- │ │Opt-│ │Shop- │ │Creat- │ │Creative    │
      │ing &   │ │arch &│ │imi-│ │ping &│ │ive    │ │Innovate    │
      │Analysis│ │Intel │ │zat-│ │PMax  │ │       │ │Tool        │
-     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.5)│
+     │[Simba]  │ │[Nemo]│ │ion │ │[Aladdin]│ │[Moana] │ │(Sonnet 5.6)│
      │        │ │      │ │[3] │ │      │ │       │ │            │
      │8 acts  │ │5 acts│ │⚠️0 │ │⚠️0   │ │2 acts │ │3 acts      │
      └────────┘ └──────┘ └────┘ └──────┘ └───────┘ └────────────┘

@@ -1,6 +1,6 @@
 # Google Ads API Agent — Full Architecture & Reconstruction Kit
 
-> **Enterprise-grade Google Ads management system** powered by Claude Opus 5.5, with 28 custom API actions, 6 specialized sub-agents, and live read/write access to Google Ads accounts.
+> **Enterprise-grade Google Ads management system** powered by Claude Opus 5.6, with 28 custom API actions, 6 specialized sub-agents, and live read/write access to Google Ads accounts.
 
 ---
 
@@ -32,7 +32,7 @@
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    GOOGLE ADS AGENT (Main)                          │
-│                    claude-opus-5-5 · PRIVATE                        │
+│                    claude-opus-5-6 · PRIVATE                        │
 │                    28 Custom Actions · 10 Builtin Tools             │
 │                                                                     │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐  │
@@ -83,7 +83,7 @@
 |----------|-------|
 | **Agent ID** | `d99e43e0-cf27-45d6-bc97-43e5a6572c96` |
 | **Name** | Google Ads API Agent |
-| **Model** | `claude-opus-5-5` (Anthropic) |
+| **Model** | `claude-opus-5-6` (Anthropic) |
 | **Access Level** | PRIVATE |
 | **Organization** | org-XXXXXXXXXX |
 | **Owner User ID** | YOUR_USER_ID |
@@ -863,7 +863,7 @@ User Request
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `8b9991fd-7750-417e-a2c2-69527d64388b` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Summarize, don't dump.* Return key findings and insights, not raw data. |
 
@@ -920,7 +920,7 @@ Google Ads Agent. You have direct API access to Google Ads accounts.
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `47885bdc-0390-44a4-ab58-9046c1182691` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Insight over information.* Don't just report findings — explain what they mean for strategy. |
 
@@ -979,7 +979,7 @@ for the user's Google Ads strategy. Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `c08c6cde-b9a6-4aa4-b7a2-3b6ed5720cbb` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Preview before execute.* Never make changes without showing exactly what will happen. |
 
@@ -1022,7 +1022,7 @@ will happen. Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `b57147ce-fa6e-47ec-b92b-39bc8d16d7a7` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *E-commerce focused.* Everything connects to product sales and ROAS. |
 
@@ -1073,7 +1073,7 @@ Always:
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `9aeb9afc-bd87-4df7-955a-1b928b23aa0e` |
-| **Model** | `claude-opus-5-5` |
+| **Model** | `claude-opus-5-6` |
 | **Access Level** | CHAT_ONLY |
 | **Core Principle** | *Visual first.* Show how ads will look before anything else. |
 
@@ -1117,7 +1117,7 @@ optimizing visual ad formats across Display, YouTube, Discover, and Gmail.
 | Property | Value |
 |----------|-------|
 | **Agent ID** | `9b971c1c-0204-4496-869e-7a3620718242` |
-| **Model** | `claude-sonnet-5-5` *(lighter model for processing tasks)* |
+| **Model** | `claude-sonnet-5-6` *(lighter model for processing tasks)* |
 | **Access Level** | CHAT_ONLY |
 | **Version** | v5.11.0 (prompt) / v5.16.0 (Cloudinary) / v5.15.0 (Gemini) |
 | **Core Capability** | Cloudinary + Gemini-powered creative asset processing |
@@ -1242,7 +1242,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 ### Phase 1: Foundation
 
 - [ ] Create agent: **Google Ads API Agent**
-- [ ] Set model to `claude-opus-5-5`
+- [ ] Set model to `claude-opus-5-6`
 - [ ] Set access level to PRIVATE
 - [ ] Paste full system prompt (Open Source Edition)
 - [ ] Set sub-agent description for delegation
@@ -1301,7 +1301,7 @@ Your job: Receive asset URLs or IDs → Process with appropriate AI → Return r
 - [ ] **Elsa** — Optimization — ⚠️ 2 actions need to be built first
 - [ ] **Aladdin** — Shopping & PMax — ⚠️ 1 action needs to be built first
 - [ ] **Moana** — Creative — 2 custom actions, 10 builtin tools
-- [ ] **[Tool]** Baymax — Creative Innovate — Cloudinary + Gemini, runs on Sonnet 5.5
+- [ ] **[Tool]** Baymax — Creative Innovate — Cloudinary + Gemini, runs on Sonnet 5.6
 
 ### Phase 5: User Access
 
