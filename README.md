@@ -8,7 +8,7 @@
 
 An enterprise-grade, AI-powered Google Ads management system with **28 custom tools**, **6 specialized sub-agents**, and **live read/write access** to Google Ads accounts via the Google Ads API.
 
-The production version runs at **[googleadsagent.ai](https://googleadsagent.ai)** (Buddy) on Cloudflare's edge — with semantic memory, encrypted key storage, automated monitoring, and a credit-based billing system. This repo is the open-source Python agent that powers the same capabilities.
+The production version runs at **[ahmeego.com](https://ahmeego.com)** (Buddy) on Cloudflare's edge — with semantic memory, encrypted key storage, automated monitoring, and a credit-based billing system. This repo is the open-source Python agent that powers the same capabilities.
 
 > **What is and is not in this repo.** This repository is a separate, open-source Python program. Its MIT License covers the code in this repository only. The source code of the hosted Buddy application is proprietary and confidential, is not published here or anywhere else, and is not licensed under MIT. Buddy's orchestration mechanism is patent-pending. The architecture notes in [`docs/BUDDY_ARCHITECTURE.md`](docs/BUDDY_ARCHITECTURE.md) describe how the hosted system is put together so you can learn from it; they are not its source code and grant no rights in it. See the [copyright notice](https://ahmeego.com/legal/copyright/).
 
@@ -87,7 +87,7 @@ docker compose up
 | **B: Agent Platform (Manual UI)** | Quick prototyping, single-user, visual builder | Agent platform account |
 | **C: Cloudflare Production (Buddy)** | Full-stack with memory, billing, monitoring | Cloudflare account |
 
-**Path A** is what this repo provides out of the box. Path C is the production system at [googleadsagent.ai](https://googleadsagent.ai) — see [`docs/BUDDY_ARCHITECTURE.md`](docs/BUDDY_ARCHITECTURE.md) for the full architecture.
+**Path A** is what this repo provides out of the box. Path C is the production system at [ahmeego.com](https://ahmeego.com) — see [`docs/BUDDY_ARCHITECTURE.md`](docs/BUDDY_ARCHITECTURE.md) for the full architecture.
 
 ### What Buddy Adds (Path C)
 
@@ -1178,6 +1178,18 @@ For the Cloudflare Buddy production architecture (Durable Objects, Vectorize, D1
 
 ---
 
+## Use Buddy without any setup
+
+This project is open source and runs with your own Google Ads API credentials. If you would rather skip that, **[Buddy by Ahmeego](https://ahmeego.com)** is our hosted Google Ads agent:
+
+- **Inside Claude, Cursor or Gemini CLI:** add the connector `https://mcp.ahmeego.com/mcp` and sign in with Google ([setup guide](https://ahmeego.com/docs/mcp/))
+- **On the web:** [ahmeego.com](https://ahmeego.com)
+- **On your phone:** [iPhone and Android](https://ahmeego.com/apps/)
+
+Buddy reads Google Ads, Analytics and Search Console, and shows you every change before it is made.
+
+---
+
 ## Troubleshooting
 
 ### "No account found matching..."
@@ -1277,11 +1289,11 @@ python scripts/validate.py
 - **[google-ads-skills](https://github.com/itallstartedwithaidea/google-ads-skills)** — Anthropic Agent Skills for Claude (analysis, audit, write, math, MCP)
 - **[google-ads-mcp](https://github.com/itallstartedwithaidea/google-ads-mcp)** — Python MCP server with 29 tools for Claude Code, Claude Desktop, Cursor, OpenAI Agents SDK, and any MCP client
 - **[google-ads-gemini-extension](https://github.com/itallstartedwithaidea/google-ads-gemini-extension)** — Gemini CLI extension with 22 MCP tools, skills, commands, and themes
-- **[googleadsagent.ai](https://googleadsagent.ai)** — Production deployment (Buddy) on Cloudflare with semantic memory, billing, and monitoring
+- **[ahmeego.com](https://ahmeego.com)** — Production deployment (Buddy) on Cloudflare with semantic memory, billing, and monitoring
 
 ---
 
-> **Live at:** [googleadsagent.ai](https://googleadsagent.ai)  
+> **Live at:** [ahmeego.com](https://ahmeego.com)  
 > **Version:** 2.0.0  
 > **License:** MIT  
 > **Last Updated:** 2026-03-05
